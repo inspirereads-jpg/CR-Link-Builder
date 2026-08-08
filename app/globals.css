@@ -1,0 +1,924 @@
+/* ============================================================
+   LinkDump — almanac / field-guide
+   A dark forest-green index column against a clean white page.
+   Marigold is reserved for celestial things.
+   ============================================================ */
+
+:root {
+  /* page */
+  --page: #ffffff;
+  --card: #fbfaf6;
+
+  /* ink — greens, never neutral grey */
+  --ink: #15271e;
+  --ink-soft: #3f5a4b;
+  --muted: #6f8477;
+  --faint: #a2b0a6;
+
+  /* structure */
+  --rule: #e7e5dd;
+  --rule-strong: #cdcbc0;
+
+  /* accents */
+  --green: #1c5540;
+  --green-bright: #26775a;
+  --green-wash: #eaf3ed;
+  --gold: #c8901a;
+  --gold-ink: #86600b;
+  --gold-wash: #fdf1cf;
+  --brick: #a8442f;
+
+  /* the index column, dark */
+  --nav-bg: #133328;
+  --nav-text: #dbe6dc;
+  --nav-muted: #85a08e;
+  --nav-faint: #5a7565;
+  --nav-rule: rgba(219, 230, 220, 0.18);
+  --nav-hover: rgba(255, 255, 255, 0.055);
+  --nav-active: rgba(255, 255, 255, 0.085);
+  --nav-gold: #e6ae3d;
+  --nav-cream: #f2ece0;
+
+  --radius: 4px;
+  --shadow: 0 1px 0 rgba(21, 39, 30, 0.03), 0 8px 22px -14px rgba(21, 39, 30, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Paper grain. Very low opacity — felt, not seen. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--gold-wash);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--green-bright);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Symbol fonts only — the UI face has no astrological glyphs, and left to
+   itself the browser falls through to an emoji font and draws colour boxes. */
+.glyph {
+  font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2",
+    "Segoe UI Historic", serif;
+}
+
+/* ============================ shell ============================ */
+
+.shell {
+  display: grid;
+  grid-template-columns: 296px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  overflow-y: auto;
+  padding: 30px 20px 48px;
+  background: var(--nav-bg);
+  color: var(--nav-text);
+}
+
+.sidebar::-webkit-scrollbar {
+  width: 9px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  background: rgba(219, 230, 220, 0.22);
+  border: 3px solid var(--nav-bg);
+  border-radius: 9px;
+}
+
+/* ---------- masthead ---------- */
+
+.brand {
+  padding-bottom: 17px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--nav-rule);
+}
+
+.brand h1 {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 700;
+  font-size: 27px;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  margin: 0;
+  color: var(--nav-cream);
+}
+
+.brand p {
+  font-family: var(--font-display), Georgia, serif;
+  font-style: italic;
+  font-size: 12.5px;
+  color: var(--nav-muted);
+  margin: 7px 0 0;
+}
+
+/* ---------- index list, table-of-contents style ---------- */
+
+.nav-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  color: var(--nav-faint);
+  padding: 22px 0 8px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: baseline;
+  width: 100%;
+  padding: 4px 9px 4px 8px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0 3px 3px 0;
+  background: transparent;
+  color: var(--nav-text);
+  text-align: left;
+  transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.nav-item .glyph {
+  width: 18px;
+  flex-shrink: 0;
+  font-size: 13.5px;
+  color: var(--nav-faint);
+  transition: color 0.14s ease;
+}
+
+.nav-item .label {
+  white-space: nowrap;
+}
+
+/* Dotted leader, the way a printed index runs the eye to the number. */
+.nav-item .leader {
+  flex: 1;
+  min-width: 12px;
+  margin: 0 8px;
+  transform: translateY(-3px);
+  border-bottom: 1px dotted var(--nav-rule);
+}
+
+.nav-item .count {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--nav-muted);
+}
+
+.nav-item:hover {
+  background: var(--nav-hover);
+  color: #fff;
+}
+
+.nav-item:hover .glyph {
+  color: var(--nav-muted);
+}
+
+.nav-item.active {
+  background: var(--nav-active);
+  border-left-color: var(--nav-gold);
+  color: var(--nav-gold);
+  font-weight: 600;
+}
+
+.nav-item.active .glyph,
+.nav-item.active .count {
+  color: var(--nav-gold);
+}
+
+.nav-item.active .leader {
+  opacity: 0;
+}
+
+.nav-item.empty {
+  color: var(--nav-faint);
+}
+
+.nav-item.empty .glyph {
+  opacity: 0.55;
+}
+
+.nav-item.empty .count {
+  color: var(--nav-faint);
+}
+
+/* ============================ main ============================ */
+
+.main {
+  width: min(100%, 1080px);
+  padding: 40px clamp(24px, 5vw, 64px) 96px;
+  max-width: none;
+  /* Grid items default to min-width:auto, so one long unbreakable URL would
+     stretch this track past the viewport instead of ellipsing inside it. */
+  min-width: 0;
+}
+
+/* ---------- composer ---------- */
+
+/* This is the one control the whole app exists for, so it gets real presence:
+   solid white against the page, a border you can actually see, and a focus
+   state. A near-white card on a white page just reads as a smudge. */
+.composer {
+  position: relative;
+  background: #fff;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  padding: 18px 20px 15px;
+  box-shadow: 0 1px 2px rgba(21, 39, 30, 0.05), 0 12px 26px -20px rgba(21, 39, 30, 0.45);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.composer:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(28, 85, 64, 0.1), 0 12px 26px -20px rgba(21, 39, 30, 0.45);
+}
+
+/* Marigold spine down the left edge. */
+.composer::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  bottom: -1px;
+  width: 4px;
+  background: var(--gold);
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.composer textarea {
+  width: 100%;
+  min-height: 108px;
+  resize: vertical;
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 2px 2px 8px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.composer textarea::placeholder {
+  color: #8a9b8f;
+  font-family: var(--font-display), Georgia, serif;
+  font-style: italic;
+  font-size: 15.5px;
+  opacity: 1; /* Firefox dims placeholders by default. */
+}
+
+.composer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 11px;
+  border-top: 1px solid var(--rule);
+}
+
+.composer-row .hint {
+  color: var(--ink-soft);
+}
+
+.hint {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* ---------- buttons ---------- */
+
+.btn {
+  background: var(--green);
+  color: #fff;
+  border: 1px solid var(--green);
+  border-radius: var(--radius);
+  padding: 7px 20px;
+  font-weight: 600;
+  font-size: 14px;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--green-bright);
+  border-color: var(--green-bright);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Readable, but plainly inert — a ghost button here made the whole composer
+   look broken rather than idle. */
+.btn:disabled {
+  background: #edf1ee;
+  color: #8fa094;
+  border-color: #dbe0dc;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--rule-strong);
+  color: var(--ink-soft);
+  border-radius: var(--radius);
+  padding: 5px 12px;
+  font-size: 13px;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-ghost:hover {
+  background: var(--green-wash);
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* ---------- toolbar ---------- */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 30px 0 0;
+  padding: 13px 14px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.search {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rule-strong);
+  border-radius: 0;
+  padding: 7px 2px;
+  outline: none;
+  font-size: 14px;
+  transition: border-color 0.15s ease;
+}
+
+.search::placeholder {
+  color: var(--faint);
+}
+
+.search:focus {
+  border-bottom-color: var(--green);
+}
+
+.status-line {
+  font-size: 12.5px;
+  color: var(--muted);
+  padding: 14px 2px 4px;
+  min-height: 22px;
+}
+
+.status-line code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  background: var(--gold-wash);
+  color: var(--gold-ink);
+  padding: 1.5px 6px;
+  border-radius: 3px;
+}
+
+.status-line .working {
+  color: var(--gold-ink);
+  font-weight: 500;
+}
+
+/* Three dots keeping time while the worker runs. */
+.status-line .working::after {
+  content: '';
+  animation: ellipsis 1.4s steps(4, end) infinite;
+}
+
+@keyframes ellipsis {
+  0% { content: ''; }
+  25% { content: '.'; }
+  50% { content: '..'; }
+  75% { content: '...'; }
+}
+
+/* ---------- entries ---------- */
+
+.link-row {
+  display: flex;
+  gap: 15px;
+  padding: 18px 14px 18px 12px;
+  margin-top: 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  align-items: flex-start;
+  border-left: 2px solid transparent;
+  background: #fff;
+  box-shadow: var(--shadow);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link-row {
+    animation: none;
+  }
+  .status-line .working::after {
+    animation: none;
+    content: '…';
+  }
+}
+
+.link-row:hover {
+  background: var(--card);
+  border-left-color: var(--gold);
+}
+
+.link-row.pending {
+  opacity: 0.6;
+}
+
+.link-row img {
+  width: 17px;
+  height: 17px;
+  border-radius: 3px;
+  margin-top: 4px;
+  flex-shrink: 0;
+  background: var(--green-wash);
+}
+
+.link-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.link-title {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.link-title:hover {
+  color: var(--green-bright);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+/* The AI's note, set as an editorial annotation. */
+.link-summary {
+  font-family: var(--font-display), Georgia, serif;
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+
+.link-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.link-meta .dot {
+  color: var(--faint);
+}
+
+.tag {
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  padding: 1px 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--green);
+  background: var(--green-wash);
+  border-color: #cfe0d5;
+}
+
+.tag.sign {
+  background: var(--gold-wash);
+  border-color: #ebd393;
+  color: var(--gold-ink);
+}
+
+.tag.sign .glyph {
+  font-size: 12.5px;
+}
+
+.tag.waiting {
+  background: transparent;
+  border-color: var(--rule-strong);
+  border-style: dashed;
+  color: var(--faint);
+  font-weight: 400;
+}
+
+.tag.error {
+  background: #f8e6e2;
+  border-color: #e2b8ae;
+  color: var(--brick);
+  font-weight: 500;
+}
+
+/* ---------- row actions ---------- */
+
+.link-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+  opacity: 0.72;
+  transition: opacity 0.15s ease;
+}
+
+.link-row:hover .link-actions,
+.link-row:focus-within .link-actions {
+  opacity: 1;
+}
+
+.link-actions select {
+  background: #fff;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  padding: 3px 5px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  outline: none;
+}
+
+.link-actions select:hover {
+  border-color: var(--green);
+}
+
+.icon-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--faint);
+  padding: 3px 7px;
+  border-radius: 3px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.icon-btn:hover {
+  color: var(--brick);
+  border-color: #e2b8ae;
+  background: #f8e6e2;
+}
+
+/* ---------- empty ---------- */
+
+.empty-state {
+  padding: 62px 12px;
+  text-align: center;
+  color: var(--muted);
+  font-family: var(--font-display), Georgia, serif;
+  font-style: italic;
+  font-size: 16px;
+}
+
+.empty-state strong {
+  display: block;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--brick);
+  margin-bottom: 4px;
+}
+
+.empty-state .detail {
+  font-family: var(--font-body), sans-serif;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+/* ============================ login ============================ */
+
+.login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--nav-bg);
+}
+
+.login form {
+  position: relative;
+  background: var(--page);
+  border-radius: var(--radius);
+  padding: 34px 32px 30px;
+  width: 100%;
+  max-width: 348px;
+  box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.6);
+}
+
+.login form::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--gold);
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.login h1 {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--green);
+  margin: 0;
+}
+
+.login .sub {
+  font-family: var(--font-display), Georgia, serif;
+  font-style: italic;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 6px 0 22px;
+}
+
+.login input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rule-strong);
+  border-radius: 0;
+  padding: 8px 2px;
+  outline: none;
+  margin-bottom: 20px;
+  font-size: 15px;
+  transition: border-color 0.15s ease;
+}
+
+.login input:focus {
+  border-bottom-color: var(--green);
+}
+
+.login .btn {
+  width: 100%;
+}
+
+.login .error {
+  color: var(--brick);
+  font-size: 13px;
+  margin-top: 14px;
+  text-align: center;
+}
+
+/* ============================ small screens ============================ */
+
+/* Collapsed-index header. Desktop never renders this, and a display:none child
+   occupies no grid track, so the two-column layout is unaffected. */
+.mobile-bar {
+  display: none;
+}
+
+@media (max-width: 780px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    padding: 11px 15px;
+    background: var(--nav-bg);
+    color: var(--nav-cream);
+  }
+
+  .mobile-bar h1 {
+    font-family: var(--font-display), Georgia, serif;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+    color: var(--nav-cream);
+  }
+
+  .filter-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    max-width: 60%;
+    padding: 6px 14px;
+    border: 1px solid var(--nav-rule);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--nav-cream);
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+
+  .filter-toggle > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .filter-toggle .chev {
+    font-size: 11px;
+    color: var(--nav-gold);
+    transition: transform 0.18s ease;
+  }
+
+  .filter-toggle[aria-expanded='true'] .chev {
+    transform: rotate(180deg);
+  }
+
+  /* The index is 23 rows. Left expanded it fills the screen before a single
+     link is visible, so on phones it collapses behind the toggle above. */
+  .sidebar {
+    display: none;
+  }
+
+  .sidebar.open {
+    display: block;
+    position: static;
+    max-height: none;
+    padding: 6px 12px 20px;
+  }
+
+  .sidebar .brand {
+    display: none;
+  }
+
+  /* Finger-sized rows, not mouse-sized. */
+  .nav-item {
+    min-height: 42px;
+    padding: 9px 12px;
+    border-radius: 0 4px 4px 0;
+  }
+
+  .nav-item .count {
+    font-size: 13px;
+  }
+
+  .nav-label {
+    padding: 16px 0 6px;
+  }
+
+  .main {
+    padding: 20px 15px 64px;
+  }
+
+  .composer {
+    padding: 14px 14px 11px;
+  }
+
+  .composer textarea {
+    min-height: 100px;
+  }
+
+  .composer-row,
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .btn,
+  .btn-ghost,
+  .search {
+    width: 100%;
+  }
+
+  .search {
+    padding: 9px 2px;
+  }
+
+  /* Actions get their own line. Squeezed beside the title they leave ~180px
+     for text and every entry ellipses down to nothing. */
+  .link-row {
+    flex-wrap: wrap;
+    padding: 15px 4px;
+  }
+
+  .link-title {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+
+  .link-actions {
+    opacity: 1;
+    width: 100%;
+    justify-content: flex-end;
+    margin-top: 10px;
+  }
+
+  .link-actions select {
+    min-height: 38px;
+  }
+
+  .icon-btn {
+    min-width: 42px;
+    min-height: 38px;
+  }
+}
+
+/* iOS Safari zooms the whole page when a focused field is under 16px. Applies
+   below the tablet breakpoint too, so it lives outside the block above. */
+@media (max-width: 900px) {
+  .composer textarea,
+  .composer textarea::placeholder,
+  .search,
+  .login input {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .mobile-bar h1 {
+    font-size: 19px;
+  }
+
+  .main {
+    padding: 18px 12px 56px;
+  }
+
+  .nav-item .label {
+    white-space: normal;
+  }
+
+  .link-meta {
+    gap: 6px;
+  }
+
+  .tag {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
