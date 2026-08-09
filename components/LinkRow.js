@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { CATEGORIES, ZODIAC_GLYPHS } from '@/lib/categories';
 
 function timeAgo(iso) {
@@ -17,15 +18,47 @@ function timeAgo(iso) {
   return 'just now';
 }
 
-export default function LinkRow({ link, index, onDelete, onRecategorize, onRetry }) {
+export default function LinkRow({ link, index, onDelete, onRecategorize, onRetry, onNote }) {
   const pending = link.status === 'pending' || link.status === 'working';
   const failed = link.status === 'failed';
 
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(link.note || '');
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (editing && inputRef.current) {
+      inputRef.current.focus();
+      // Cursor to the end rather than selecting — you usually append to a note.
+      const end = inputRef.current.value.length;
+      inputRef.current.setSelectionRange(end, end);
+    }
+  }, [editing]);
+
+  function open() {
+    setDraft(link.note || '');
+    setEditing(true);
+  }
+
+  function commit() {
+    setEditing(false);
+    if (draft.trim() !== (link.note || '')) onNote(link._id, draft.trim());
+  }
+
+  function onKeyDown(event) {
+    if (event.key === 'Escape') {
+      setDraft(link.note || '');
+      setEditing(false);
+    }
+    // Enter saves; Shift+Enter for a second line.
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      commit();
+    }
+  }
+
   return (
-    <article
-      className={`link-row${pending ? ' pending' : ''}`}
-      style={{ '--i': index }}
-    >
+    <article className={`link-row${pending ? ' pending' : ''}`} style={{ '--i': index }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={link.favicon} alt="" loading="lazy" />
 
@@ -35,6 +68,26 @@ export default function LinkRow({ link, index, onDelete, onRecategorize, onRetry
         </a>
 
         {link.summary && <p className="link-summary">{link.summary}</p>}
+
+        {editing ? (
+          <textarea
+            ref={inputRef}
+            className="note-input"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={onKeyDown}
+            rows={2}
+            placeholder="Why did you save this?"
+            maxLength={2000}
+          />
+        ) : (
+          link.note && (
+            <button className="note" onClick={open} title="Edit note">
+              {link.note}
+            </button>
+          )
+        )}
 
         <div className="link-meta">
           <span>{link.domain}</span>
@@ -64,6 +117,17 @@ export default function LinkRow({ link, index, onDelete, onRecategorize, onRetry
           </button>
         )}
 
+        {!editing && (
+          <button
+            className={`icon-btn note-btn${link.note ? ' has-note' : ''}`}
+            onClick={open}
+            aria-label={link.note ? 'Edit note' : 'Add note'}
+            title={link.note ? 'Edit note' : 'Add note'}
+          >
+            ✎
+          </button>
+        )}
+
         {!pending && (
           <select
             value={link.category || ''}
@@ -81,11 +145,7 @@ export default function LinkRow({ link, index, onDelete, onRecategorize, onRetry
           </select>
         )}
 
-        <button
-          className="icon-btn"
-          onClick={() => onDelete(link._id)}
-          aria-label="Delete link"
-        >
+        <button className="icon-btn" onClick={() => onDelete(link._id)} aria-label="Delete link">
           ✕
         </button>
       </div>
