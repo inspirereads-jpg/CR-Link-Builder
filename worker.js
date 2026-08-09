@@ -6,6 +6,9 @@
 //
 //   node worker.js            categorize everything pending, then exit
 //   node worker.js --watch    same, but keep polling every 30s
+//   node worker.js --refetch  re-scrape links with no stored page text, so
+//                             search can reach into their content. Does not
+//                             re-categorize and never overwrites your notes.
 //
 // Safe to run twice at once: each link is claimed atomically before work
 // starts, so two workers split the queue rather than duplicating it.
@@ -83,7 +86,7 @@ async function scrapeAll(links, docs) {
     // Persisted immediately so a categorization failure doesn't cost the fetch.
     await links.updateOne(
       { _id: doc._id },
-      { $set: { title: meta.title, description: meta.description } },
+      { $set: { title: meta.title, description: meta.description, excerpt: meta.excerpt } },
     );
 
     if (meta.blocked) log(`  · ${doc.domain} blocked the fetch — using URL only`);
@@ -204,8 +207,52 @@ async function runOnce() {
   return docs.length;
 }
 
+/**
+ * Backfill page text for links saved before excerpts existed. Purely additive:
+ * touches title, description and excerpt only, so categories, manual overrides
+ * and notes all survive untouched.
+ */
+async function refetchMissing() {
+  const links = await getLinks();
+  const docs = await links
+    .find({ $or: [{ excerpt: { $exists: false } }, { excerpt: '' }] })
+    .toArray();
+
+  if (docs.length === 0) {
+    log('Every link already has page text stored.');
+    return;
+  }
+
+  log(`Re-fetching ${docs.length} link(s) for full-text search…`);
+  let stored = 0;
+
+  await mapLimit(docs, SCRAPE_CONCURRENCY, async (doc) => {
+    const meta = await scrape(doc.url);
+
+    await links.updateOne(
+      { _id: doc._id },
+      {
+        $set: {
+          excerpt: meta.excerpt,
+          // Only fill these if they were missing; a good title already earned
+          // by an earlier run shouldn't be replaced by an empty one.
+          ...(doc.title ? {} : { title: meta.title }),
+          ...(doc.description ? {} : { description: meta.description }),
+        },
+      },
+    );
+
+    const chars = meta.excerpt.length;
+    if (chars) stored++;
+    log(`  ${chars ? '✓' : '·'} ${String(chars).padStart(5)} chars  ${doc.domain}`);
+  });
+
+  log(`\nStored text for ${stored}/${docs.length}. The rest block scraping or render via JS.`);
+}
+
 async function main() {
   const watch = process.argv.includes('--watch');
+  const refetch = process.argv.includes('--refetch');
 
   if (!process.env.MONGODB_URI) {
     console.error('MONGODB_URI is not set. Copy .env.example to .env.local and fill it in.');
@@ -215,6 +262,11 @@ async function main() {
   await ensureIndexes();
 
   try {
+    if (refetch) {
+      await refetchMissing();
+      return;
+    }
+
     if (!watch) {
       await runOnce();
       return;
