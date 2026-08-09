@@ -532,6 +532,64 @@ button {
   overflow-wrap: anywhere;
 }
 
+/* Your note, not the model's. Deliberately unlike .link-summary — upright sans
+   against its italic serif — so at a glance you can tell your own words from
+   the machine's. Marigold rule, like something written in the margin. */
+.note {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 5px 0 5px 11px;
+  border: 0;
+  border-left: 2px solid var(--gold);
+  background: transparent;
+  border-radius: 0;
+  font-family: var(--font-body), sans-serif;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  transition: background-color 0.15s ease;
+}
+
+.note:hover {
+  background: var(--gold-wash);
+}
+
+.note-input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  background: #fffdf6;
+  outline: none;
+  resize: vertical;
+  font-family: var(--font-body), sans-serif;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.note-input::placeholder {
+  color: #b09a63;
+}
+
+.icon-btn.note-btn.has-note {
+  color: var(--gold);
+}
+
+/* Outweighs .icon-btn:hover, which is the delete button's red and is declared
+   later in the file. */
+.icon-btn.note-btn:hover {
+  color: var(--gold-ink);
+  border-color: #ebd393;
+  background: var(--gold-wash);
+}
+
 .link-meta {
   display: flex;
   align-items: center;

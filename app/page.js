@@ -149,6 +149,13 @@ export default function Home() {
       body: JSON.stringify({ retry: true }),
     });
 
+  const onNote = (id, note) =>
+    mutate(id, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ note }),
+    });
+
   function onFilter(next) {
     if ('category' in next) setCategory(next.category);
     if ('zodiac' in next) setZodiac(next.zodiac);
@@ -203,7 +210,7 @@ export default function Home() {
             className="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search titles, notes, URLs…"
+            placeholder="Search titles, notes, page text…"
           />
           <button
             className="btn-ghost"
@@ -225,6 +232,17 @@ export default function Home() {
             ) : (
               <span className="working">Categorizing {stats.pending}…</span>
             ))}
+
+          {/* Full-text search can match on page content you never see, so say
+              how many hits there were rather than leaving it to be inferred. */}
+          {stats.pending === 0 && !loading && (query || category || zodiac) && (
+            <span>
+              {links.length === 0
+                ? 'No matches'
+                : `${links.length} ${links.length === 1 ? 'result' : 'results'}`}
+              {query && ' for “' + query.trim() + '”'}
+            </span>
+          )}
         </div>
 
         {loading ? (
@@ -247,6 +265,7 @@ export default function Home() {
               onDelete={onDelete}
               onRecategorize={onRecategorize}
               onRetry={onRetry}
+              onNote={onNote}
             />
           ))
         )}
