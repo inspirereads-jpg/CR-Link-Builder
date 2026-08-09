@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { deleteLink, setCategory, requeue } from '@/lib/links';
+import { deleteLink, setCategory, setNote, requeue } from '@/lib/links';
 
 export const runtime = 'nodejs';
 
@@ -14,8 +14,8 @@ export async function DELETE(_request, { params }) {
   }
 }
 
-// PATCH does double duty: {category} sets a manual override, {retry:true}
-// pushes a failed link back onto the worker queue.
+// PATCH covers the three per-link edits: {category} sets a manual override,
+// {note} saves your own annotation, {retry:true} requeues a failed link.
 export async function PATCH(request, { params }) {
   let body;
   try {
@@ -25,9 +25,10 @@ export async function PATCH(request, { params }) {
   }
 
   try {
-    const link = body.retry
-      ? await requeue(params.id)
-      : await setCategory(params.id, body.category);
+    let link;
+    if (body.retry) link = await requeue(params.id);
+    else if (typeof body.note === 'string') link = await setNote(params.id, body.note);
+    else link = await setCategory(params.id, body.category);
 
     return link
       ? NextResponse.json({ link })
