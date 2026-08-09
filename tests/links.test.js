@@ -27,10 +27,21 @@ describe('buildQuery', () => {
     expect(buildQuery({ category: 'Nonsense', zodiac: 'Ophiuchus' })).toEqual({});
   });
 
-  test('search covers title, summary, url and description', () => {
+  test('search covers title, summary, url, description, note and page text', () => {
     const filter = buildQuery({ q: 'claude' });
-    expect(filter.$or).toHaveLength(4);
+    const fields = filter.$or.map((clause) => Object.keys(clause)[0]);
+
+    expect(fields).toEqual(
+      expect.arrayContaining(['title', 'summary', 'url', 'description', 'note', 'excerpt']),
+    );
     expect(filter.$or[0].title).toBeInstanceOf(RegExp);
+  });
+
+  test('the same expression is applied to every searched field', () => {
+    const filter = buildQuery({ q: 'nakshatra' });
+    for (const clause of filter.$or) {
+      expect(Object.values(clause)[0].source).toBe('nakshatra');
+    }
   });
 
   test('search matches partial words, unlike a text index', () => {
