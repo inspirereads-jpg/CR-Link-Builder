@@ -20,8 +20,8 @@ const body = Karla({
 });
 
 export const metadata = {
-  title: 'LinkDump',
-  description: 'An index of found things.',
+  title: 'CR7 — Chetans Dashbord',
+  description: 'Personal link dashboard.',
 };
 
 export default function RootLayout({ children }) {

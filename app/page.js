@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Sidebar from '@/components/Sidebar';
 import LinkRow from '@/components/LinkRow';
+import { GridIcon, LinkIcon, ListIcon, SearchIcon } from '@/components/Icons';
 
 const POLL_MS = 5000;
 // Stop polling after a minute of a stuck queue — that means the worker isn't
@@ -21,6 +22,7 @@ export default function Home() {
   const [notice, setNotice] = useState('');
   const [stalled, setStalled] = useState(false);
   const [failure, setFailure] = useState('');
+  const [view, setView] = useState('list');
   // Mobile only — the index is 23 rows, far too much to sit above the list on
   // a phone, so it collapses behind a toggle. Ignored at desktop widths.
   const [navOpen, setNavOpen] = useState(false);
@@ -59,12 +61,15 @@ export default function Home() {
 
   // Debounced so typing in the search box doesn't fire a request per keystroke.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      load().catch((err) => {
-        setFailure(err.message || 'Could not reach the server');
-        setLoading(false);
-      });
-    }, query ? 300 : 0);
+    const timer = setTimeout(
+      () => {
+        load().catch((err) => {
+          setFailure(err.message || 'Could not reach the server');
+          setLoading(false);
+        });
+      },
+      query ? 300 : 0,
+    );
     return () => clearTimeout(timer);
   }, [load, query]);
 
@@ -133,28 +138,17 @@ export default function Home() {
     await load();
   }
 
+  const patch = (id, body) =>
+    mutate(id, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
   const onDelete = (id) => mutate(id, { method: 'DELETE' });
-
-  const onRecategorize = (id, value) =>
-    mutate(id, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ category: value }),
-    });
-
-  const onRetry = (id) =>
-    mutate(id, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ retry: true }),
-    });
-
-  const onNote = (id, note) =>
-    mutate(id, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ note }),
-    });
+  const onRecategorize = (id, value) => patch(id, { category: value });
+  const onRetry = (id) => patch(id, { retry: true });
+  const onNote = (id, note) => patch(id, { note });
 
   function onFilter(next) {
     if ('category' in next) setCategory(next.category);
@@ -162,10 +156,13 @@ export default function Home() {
     setNavOpen(false);
   }
 
+  const filtered = Boolean(query || category || zodiac);
+  const heading = zodiac || category || 'Dashboard';
+
   return (
     <div className="shell">
       <div className="mobile-bar">
-        <h1>LinkDump</h1>
+        <h1>CR7</h1>
         <button
           className="filter-toggle"
           onClick={() => setNavOpen((open) => !open)}
@@ -188,39 +185,61 @@ export default function Home() {
       />
 
       <main className="main">
-        <form className="composer" onSubmit={save}>
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Paste a link — or fifty, one per line…"
-            onKeyDown={(e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') save(e);
-            }}
-          />
-          <div className="composer-row">
-            <span className="hint">{notice || 'Ctrl+Enter to save'}</span>
-            <button className="btn" type="submit" disabled={saving || !text.trim()}>
-              {saving ? 'Saving…' : 'Save'}
+        <header className="topbar">
+          <h2>{heading}</h2>
+          <div className="topbar-right">
+            {/* Where the mockup showed an account menu. There are no accounts
+                here — one password — so this is just the honest exit. */}
+            <button
+              className="btn-ghost"
+              onClick={async () => {
+                await fetch('/api/logout', { method: 'POST' });
+                window.location.href = '/login';
+              }}
+            >
+              Sign out
             </button>
+          </div>
+        </header>
+
+        <form className="composer" onSubmit={save}>
+          <span className="composer-mark" aria-hidden="true">
+            <LinkIcon />
+          </span>
+
+          <div className="composer-main">
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Paste a link — or fifty, one per line…"
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') save(e);
+              }}
+            />
+            <div className="composer-row">
+              <span className="hint">{notice || 'Ctrl+Enter to save'}</span>
+              <button className="btn" type="submit" disabled={saving || !text.trim()}>
+                {saving ? 'Saving…' : 'Save'}
+              </button>
+            </div>
           </div>
         </form>
 
-        <div className="toolbar">
+        <div className="searchbar">
+          <span className="search-icon" aria-hidden="true">
+            <SearchIcon />
+          </span>
           <input
             className="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search titles, notes, page text…"
           />
-          <button
-            className="btn-ghost"
-            onClick={async () => {
-              await fetch('/api/logout', { method: 'POST' });
-              window.location.href = '/login';
-            }}
-          >
-            Sign out
-          </button>
+          {query && (
+            <button className="clear-search" onClick={() => setQuery('')} aria-label="Clear search">
+              ✕
+            </button>
+          )}
         </div>
 
         <div className="status-line">
@@ -235,7 +254,7 @@ export default function Home() {
 
           {/* Full-text search can match on page content you never see, so say
               how many hits there were rather than leaving it to be inferred. */}
-          {stats.pending === 0 && !loading && (query || category || zodiac) && (
+          {stats.pending === 0 && !loading && filtered && (
             <span>
               {links.length === 0
                 ? 'No matches'
@@ -254,20 +273,49 @@ export default function Home() {
           </div>
         ) : links.length === 0 ? (
           <div className="empty-state">
-            {query || category || zodiac ? 'Nothing matches that.' : 'Nothing collected yet.'}
+            {filtered ? 'Nothing matches that.' : 'Nothing collected yet.'}
           </div>
         ) : (
-          links.map((link, i) => (
-            <LinkRow
-              key={link._id}
-              link={link}
-              index={i}
-              onDelete={onDelete}
-              onRecategorize={onRecategorize}
-              onRetry={onRetry}
-              onNote={onNote}
-            />
-          ))
+          <>
+            <div className={`cards ${view}`}>
+              {links.map((link, i) => (
+                <LinkRow
+                  key={link._id}
+                  link={link}
+                  index={i}
+                  onDelete={onDelete}
+                  onRecategorize={onRecategorize}
+                  onRetry={onRetry}
+                  onNote={onNote}
+                />
+              ))}
+            </div>
+
+            <footer className="list-footer">
+              <span className="count-pill">
+                Loaded {links.length} item{links.length === 1 ? '' : 's'}
+              </span>
+
+              <div className="view-toggle" role="group" aria-label="View style">
+                <button
+                  className={view === 'list' ? 'active' : ''}
+                  onClick={() => setView('list')}
+                  aria-pressed={view === 'list'}
+                  aria-label="List view"
+                >
+                  <ListIcon />
+                </button>
+                <button
+                  className={view === 'grid' ? 'active' : ''}
+                  onClick={() => setView('grid')}
+                  aria-pressed={view === 'grid'}
+                  aria-label="Grid view"
+                >
+                  <GridIcon />
+                </button>
+              </div>
+            </footer>
+          </>
         )}
       </main>
     </div>
