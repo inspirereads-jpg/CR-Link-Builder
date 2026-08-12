@@ -1,4 +1,10 @@
-const { extractAnchors, filterCandidates, discoverLinks } = require('../lib/discover');
+const {
+  extractAnchors,
+  filterCandidates,
+  discoverLinks,
+  slugToTitle,
+  scoreCandidate,
+} = require('../lib/discover');
 
 const PAGE = 'https://blog.example.com/best-ai-tools';
 
@@ -117,12 +123,48 @@ describe('filterCandidates', () => {
     expect(out).toHaveLength(1);
   });
 
-  test('keeps document order', () => {
+  test('keeps document order among equally-scored links', () => {
     const out = run([
       { href: 'https://a.com/one', text: 'First Real Article' },
       { href: 'https://b.com/two', text: 'Second Real Article' },
     ]);
     expect(out.map((c) => c.domain)).toEqual(['a.com', 'b.com']);
+  });
+
+  test('relabels a generic CTA using the url slug', () => {
+    const out = run([
+      { href: 'https://firecrawl.dev/blog/wikipedia-partnership', text: 'Read story' },
+    ]);
+    expect(out[0].text).toBe('Wikipedia Partnership');
+    expect(out[0].via).toBe('Read story');
+  });
+
+  test('keeps a descriptive label rather than overwriting it', () => {
+    // Not x.com — that is Twitter, and the social filter correctly eats it.
+    const out = run([
+      { href: 'https://site.com/blog/some-slug', text: 'A Properly Descriptive Headline' },
+    ]);
+    expect(out[0].text).toBe('A Properly Descriptive Headline');
+    expect(out[0].via).toBe('');
+  });
+
+  test('treats x.com as the social platform it now is', () => {
+    expect(run([{ href: 'https://x.com/someone/status/123', text: 'A Post Worth Reading' }])).toEqual(
+      [],
+    );
+  });
+
+  test('ranks article-shaped links above bare CTAs', () => {
+    const out = run([
+      { href: 'https://site.com/pricing', text: 'Learn more' },
+      { href: 'https://site.com/blog/how-we-built-the-thing', text: 'How We Built The Thing' },
+    ]);
+    expect(out[0].text).toBe('How We Built The Thing');
+  });
+
+  test('exposes the path so a link is judgeable without its label', () => {
+    const out = run([{ href: 'https://site.com/guides/deep-dive', text: 'Some Article Title' }]);
+    expect(out[0].path).toBe('/guides/deep-dive');
   });
 
   test('returns empty when the page url is unusable', () => {
@@ -138,6 +180,53 @@ describe('filterCandidates', () => {
   });
 });
 
+describe('slugToTitle', () => {
+  test('turns a slug into a headline', () => {
+    expect(slugToTitle('https://x.com/blog/how-we-built-the-thing')).toBe(
+      'How We Built The Thing',
+    );
+  });
+
+  test('handles underscores and file extensions', () => {
+    expect(slugToTitle('https://x.com/posts/my_great_article.html')).toBe('My Great Article');
+  });
+
+  test('skips generic trailing segments', () => {
+    expect(slugToTitle('https://x.com/the-real-title/index.html')).toBe('The Real Title');
+  });
+
+  test('refuses ids and hashes, which are not titles', () => {
+    expect(slugToTitle('https://x.com/p/a1b2c3d4e5f6')).toBe('');
+    expect(slugToTitle('https://x.com/p/12345')).toBe('');
+  });
+
+  test('returns empty for a bare domain or bad input', () => {
+    expect(slugToTitle('https://x.com')).toBe('');
+    expect(slugToTitle('not a url')).toBe('');
+  });
+});
+
+describe('scoreCandidate', () => {
+  const score = (text, url, external = true) => scoreCandidate({ url, text, external });
+
+  test('a long headline on a deep path outranks a bare CTA', () => {
+    const article = score('How We Built The Thing At Scale', 'https://x.com/blog/how-we-built');
+    const cta = score('Learn more', 'https://x.com/pricing');
+    expect(article).toBeGreaterThan(cta);
+  });
+
+  test('penalises generic button copy', () => {
+    const url = 'https://x.com/blog/same-target-page';
+    expect(score('Read story', url)).toBeLessThan(score('A Real Descriptive Title', url));
+  });
+
+  test('a one-word link to a shallow path scores lowest', () => {
+    expect(score('Pricing', 'https://x.com/pricing')).toBeLessThan(
+      score('Some Article About Things', 'https://x.com/blog/some-article'),
+    );
+  });
+});
+
 describe('discoverLinks', () => {
   test('goes from raw html to filtered candidates', () => {
     const html = `
@@ -149,6 +238,18 @@ describe('discoverLinks', () => {
       <footer><a href="/privacy">Privacy</a></footer>`;
 
     const out = discoverLinks(html, PAGE);
-    expect(out.map((c) => c.text)).toEqual(['A Really Good Tool', 'Another Post Worth Reading']);
+    expect(out.map((c) => c.text).sort()).toEqual([
+      'A Really Good Tool',
+      'Another Post Worth Reading',
+    ]);
+  });
+
+  test('drops nav and footer, keeps article content', () => {
+    const html = `
+      <header><a href="/features">Features Overview Page</a></header>
+      <article><a href="https://real.com/story">The Content You Wanted</a></article>`;
+
+    const out = discoverLinks(html, PAGE);
+    expect(out.map((c) => c.text)).toEqual(['The Content You Wanted']);
   });
 });
