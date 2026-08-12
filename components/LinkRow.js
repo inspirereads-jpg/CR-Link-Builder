@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { CATEGORIES, ZODIAC_GLYPHS } from '@/lib/categories';
+import { NoteIcon } from '@/components/Icons';
 
 function timeAgo(iso) {
   const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -23,21 +24,42 @@ export default function LinkRow({ link, index, onDelete, onRecategorize, onRetry
   const failed = link.status === 'failed';
 
   const [editing, setEditing] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [draft, setDraft] = useState(link.note || '');
   const inputRef = useRef(null);
+  const menuRef = useRef(null);
 
   useEffect(() => {
     if (editing && inputRef.current) {
       inputRef.current.focus();
-      // Cursor to the end rather than selecting — you usually append to a note.
       const end = inputRef.current.value.length;
       inputRef.current.setSelectionRange(end, end);
     }
   }, [editing]);
 
-  function open() {
+  // Close the overflow menu on any outside click or Escape.
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function onDocClick(event) {
+      if (menuRef.current && !menuRef.current.contains(event.target)) setMenuOpen(false);
+    }
+    function onEsc(event) {
+      if (event.key === 'Escape') setMenuOpen(false);
+    }
+
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onEsc);
+    };
+  }, [menuOpen]);
+
+  function openNote() {
     setDraft(link.note || '');
     setEditing(true);
+    setMenuOpen(false);
   }
 
   function commit() {
@@ -50,7 +72,6 @@ export default function LinkRow({ link, index, onDelete, onRecategorize, onRetry
       setDraft(link.note || '');
       setEditing(false);
     }
-    // Enter saves; Shift+Enter for a second line.
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       commit();
@@ -58,16 +79,18 @@ export default function LinkRow({ link, index, onDelete, onRecategorize, onRetry
   }
 
   return (
-    <article className={`link-row${pending ? ' pending' : ''}`} style={{ '--i': index }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={link.favicon} alt="" loading="lazy" />
+    <article className={`card${pending ? ' pending' : ''}`} style={{ '--i': index }}>
+      <span className="card-thumb">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={link.favicon} alt="" loading="lazy" />
+      </span>
 
-      <div className="link-body">
-        <a className="link-title" href={link.url} target="_blank" rel="noreferrer">
+      <div className="card-body">
+        <a className="card-title" href={link.url} target="_blank" rel="noreferrer">
           {link.title || link.url}
         </a>
 
-        {link.summary && <p className="link-summary">{link.summary}</p>}
+        {link.summary && <p className="card-summary">{link.summary}</p>}
 
         {editing ? (
           <textarea
@@ -83,13 +106,13 @@ export default function LinkRow({ link, index, onDelete, onRecategorize, onRetry
           />
         ) : (
           link.note && (
-            <button className="note" onClick={open} title="Edit note">
+            <button className="note" onClick={openNote} title="Edit note">
               {link.note}
             </button>
           )
         )}
 
-        <div className="link-meta">
+        <div className="card-meta">
           <span>{link.domain}</span>
           <span className="dot">·</span>
           <span>{timeAgo(link.createdAt)}</span>
@@ -110,44 +133,86 @@ export default function LinkRow({ link, index, onDelete, onRecategorize, onRetry
         </div>
       </div>
 
-      <div className="link-actions">
-        {failed && (
-          <button className="btn-ghost" onClick={() => onRetry(link._id)}>
-            Retry
-          </button>
-        )}
-
-        {!editing && (
-          <button
-            className={`icon-btn note-btn${link.note ? ' has-note' : ''}`}
-            onClick={open}
-            aria-label={link.note ? 'Edit note' : 'Add note'}
-            title={link.note ? 'Edit note' : 'Add note'}
-          >
-            ✎
-          </button>
-        )}
+      <div className="card-actions">
+        <button
+          className={`ghost-icon${link.note ? ' has-note' : ''}`}
+          onClick={openNote}
+          aria-label={link.note ? 'Edit note' : 'Add note'}
+          title={link.note ? 'Edit note' : 'Add note'}
+        >
+          <NoteIcon />
+        </button>
 
         {!pending && (
-          <select
-            value={link.category || ''}
-            onChange={(e) => onRecategorize(link._id, e.target.value)}
-            aria-label="Change category"
-          >
-            <option value="" disabled>
-              Move to…
-            </option>
-            {CATEGORIES.map((name) => (
-              <option key={name} value={name}>
-                {name}
+          <div className="select-wrap">
+            <select
+              value={link.category || ''}
+              onChange={(e) => onRecategorize(link._id, e.target.value)}
+              aria-label="Change category"
+            >
+              <option value="" disabled>
+                Move to…
               </option>
-            ))}
-          </select>
+              {CATEGORIES.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
 
-        <button className="icon-btn" onClick={() => onDelete(link._id)} aria-label="Delete link">
-          ✕
-        </button>
+        <div className="menu-wrap" ref={menuRef}>
+          <button
+            className="ghost-icon"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="More actions"
+            aria-expanded={menuOpen}
+          >
+            ⋮
+          </button>
+
+          {menuOpen && (
+            <div className="menu" role="menu">
+              <a href={link.url} target="_blank" rel="noreferrer" role="menuitem">
+                Open link
+              </a>
+              <button
+                role="menuitem"
+                onClick={() => {
+                  navigator.clipboard?.writeText(link.url);
+                  setMenuOpen(false);
+                }}
+              >
+                Copy URL
+              </button>
+              <button role="menuitem" onClick={openNote}>
+                {link.note ? 'Edit note' : 'Add note'}
+              </button>
+              {failed && (
+                <button
+                  role="menuitem"
+                  onClick={() => {
+                    onRetry(link._id);
+                    setMenuOpen(false);
+                  }}
+                >
+                  Retry
+                </button>
+              )}
+              <button
+                role="menuitem"
+                className="danger"
+                onClick={() => {
+                  onDelete(link._id);
+                  setMenuOpen(false);
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </article>
   );
