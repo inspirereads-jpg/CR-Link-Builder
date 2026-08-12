@@ -1,4 +1,4 @@
-const { extractMetadata, decodeEntities, headSection } = require('../lib/scrape');
+const { extractMetadata, extractText, decodeEntities, headSection } = require('../lib/scrape');
 
 describe('decodeEntities', () => {
   test('decodes named entities', () => {
@@ -84,6 +84,63 @@ describe('extractMetadata', () => {
       <body><meta property="og:title" content="Injected"></body>`;
 
     expect(extractMetadata(html).title).toBe('Real');
+  });
+});
+
+describe('extractText', () => {
+  test('pulls readable prose out of markup', () => {
+    const html = '<body><h1>Title</h1><p>First para.</p><p>Second para.</p></body>';
+    expect(extractText(html)).toBe('Title First para. Second para.');
+  });
+
+  test('drops scripts and styles rather than indexing their source', () => {
+    const html = `<body>
+      <script>const secret = "doNotIndexMe";</script>
+      <style>.x { color: red }</style>
+      <p>Real content.</p>
+    </body>`;
+    const out = extractText(html);
+
+    expect(out).toContain('Real content.');
+    expect(out).not.toContain('doNotIndexMe');
+    expect(out).not.toContain('color');
+  });
+
+  test('drops chrome that appears on every page', () => {
+    const html = `<body>
+      <nav>Home About Contact</nav>
+      <p>The actual article.</p>
+      <footer>Copyright 2026</footer>
+    </body>`;
+    const out = extractText(html);
+
+    expect(out).toContain('The actual article.');
+    expect(out).not.toContain('About');
+    expect(out).not.toContain('Copyright');
+  });
+
+  test('ignores everything above <body>', () => {
+    const html = '<html><head><title>Head Title</title></head><body><p>Body text.</p></body>';
+    expect(extractText(html)).toBe('Body text.');
+  });
+
+  test('decodes entities', () => {
+    expect(extractText('<body><p>Tips &amp; Tricks</p></body>')).toBe('Tips & Tricks');
+  });
+
+  test('caps output so search stays a bounded scan', () => {
+    const html = `<body><p>${'word '.repeat(20000)}</p></body>`;
+    expect(extractText(html).length).toBeLessThanOrEqual(3000);
+  });
+
+  test('returns empty for junk input rather than throwing', () => {
+    expect(extractText(null)).toBe('');
+    expect(extractText('')).toBe('');
+    expect(extractText(12)).toBe('');
+  });
+
+  test('survives a page with no body tag', () => {
+    expect(extractText('<div>Fragment only.</div>')).toBe('Fragment only.');
   });
 });
 
