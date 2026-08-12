@@ -166,7 +166,11 @@ export default function ScrapePanel({ onSaved }) {
                 <span className="candidate-body">
                   <span className="candidate-text">{c.text}</span>
                   <span className="candidate-meta">
-                    <span>{c.domain}</span>
+                    <span className="cand-domain">{c.domain}</span>
+                    {/* The path is the honest label when a site calls
+                        everything "Learn more". */}
+                    {c.path && <span className="cand-path">{c.path}</span>}
+                    {c.via && <span className="cand-via">labelled “{c.via}”</span>}
                     {c.saved && <span className="tag">already saved</span>}
                     {!c.external && <span className="tag waiting">same site</span>}
                   </span>
