@@ -308,6 +308,184 @@ button {
   color: var(--ink);
 }
 
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tabs {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+.tabs button {
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  padding: 7px 16px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tabs button:hover {
+  color: var(--green);
+}
+
+.tabs button.active {
+  background: var(--green);
+  color: #fff;
+}
+
+/* ---------- scraper ---------- */
+
+.scrape-input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 12px 4px;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.scrape-input::placeholder {
+  color: #a2ac9d;
+  font-family: var(--font-display), Georgia, serif;
+  font-style: italic;
+  font-size: 16px;
+}
+
+.hint .err {
+  color: var(--brick);
+}
+
+.scrape-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 22px 0 12px;
+}
+
+.scrape-source strong {
+  display: block;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  max-width: 46ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scrape-source span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.scrape-controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.check-inline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  user-select: none;
+}
+
+.check-inline input,
+.candidate input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.candidate {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 14px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.candidate:hover {
+  border-color: var(--rule-strong);
+  background: #fffefb;
+}
+
+.candidate.already {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.candidate input {
+  margin-top: 3px;
+}
+
+.candidate-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.candidate-text {
+  display: block;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.candidate-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.candidate-open {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: var(--faint);
+  font-size: 13px;
+}
+
+.candidate-open:hover {
+  color: var(--green);
+  background: var(--green-wash);
+}
+
 /* ---------- composer ---------- */
 
 .composer {
@@ -1133,12 +1311,44 @@ button {
   .cards.grid {
     grid-template-columns: 1fr;
   }
+
+  .topbar-right {
+    gap: 8px;
+  }
+
+  .tabs button {
+    padding: 7px 12px;
+  }
+
+  .scrape-head {
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .scrape-controls {
+    flex-wrap: wrap;
+  }
+
+  .scrape-controls .btn {
+    width: auto;
+    flex: 1;
+  }
+
+  .scrape-source strong {
+    max-width: 100%;
+    white-space: normal;
+  }
 }
 
-/* iOS Safari zooms the whole page when a focused field is under 16px. */
+/* iOS Safari zooms the whole page when a focused field is under 16px. Every
+   focusable text input belongs in this list — miss one and the page lurches
+   the moment you tap it. */
 @media (max-width: 900px) {
   .composer textarea,
   .composer textarea::placeholder,
+  .scrape-input,
+  .scrape-input::placeholder,
+  .note-input,
   .search,
   .login input {
     font-size: 16px;

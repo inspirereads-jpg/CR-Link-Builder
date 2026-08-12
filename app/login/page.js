@@ -36,8 +36,8 @@ export default function Login() {
   return (
     <div className="login">
       <form onSubmit={submit}>
-        <h1>LinkDump</h1>
-        <p className="sub">an index of found things</p>
+        <h1>CR7</h1>
+        <p className="sub">Chetans Dashbord</p>
         <input
           type="password"
           value={password}

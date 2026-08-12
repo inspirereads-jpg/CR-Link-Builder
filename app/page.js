@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Sidebar from '@/components/Sidebar';
 import LinkRow from '@/components/LinkRow';
+import ScrapePanel from '@/components/ScrapePanel';
 import { GridIcon, LinkIcon, ListIcon, SearchIcon } from '@/components/Icons';
 
 const POLL_MS = 5000;
@@ -23,6 +24,7 @@ export default function Home() {
   const [stalled, setStalled] = useState(false);
   const [failure, setFailure] = useState('');
   const [view, setView] = useState('list');
+  const [tab, setTab] = useState('library');
   // Mobile only — the index is 23 rows, far too much to sit above the list on
   // a phone, so it collapses behind a toggle. Ignored at desktop widths.
   const [navOpen, setNavOpen] = useState(false);
@@ -157,7 +159,7 @@ export default function Home() {
   }
 
   const filtered = Boolean(query || category || zodiac);
-  const heading = zodiac || category || 'Dashboard';
+  const heading = tab === 'scrape' ? 'Scrape' : zodiac || category || 'Dashboard';
 
   return (
     <div className="shell">
@@ -188,6 +190,25 @@ export default function Home() {
         <header className="topbar">
           <h2>{heading}</h2>
           <div className="topbar-right">
+            <div className="tabs" role="tablist">
+              <button
+                role="tab"
+                aria-selected={tab === 'library'}
+                className={tab === 'library' ? 'active' : ''}
+                onClick={() => setTab('library')}
+              >
+                Library
+              </button>
+              <button
+                role="tab"
+                aria-selected={tab === 'scrape'}
+                className={tab === 'scrape' ? 'active' : ''}
+                onClick={() => setTab('scrape')}
+              >
+                Scrape
+              </button>
+            </div>
+
             {/* Where the mockup showed an account menu. There are no accounts
                 here — one password — so this is just the honest exit. */}
             <button
@@ -202,6 +223,12 @@ export default function Home() {
           </div>
         </header>
 
+        {tab === 'scrape' ? (
+          // Saving from the scraper feeds the same queue, so refresh the
+          // library counts behind the tab as soon as anything lands.
+          <ScrapePanel onSaved={load} />
+        ) : (
+          <>
         <form className="composer" onSubmit={save}>
           <span className="composer-mark" aria-hidden="true">
             <LinkIcon />
@@ -315,6 +342,8 @@ export default function Home() {
                 </button>
               </div>
             </footer>
+          </>
+        )}
           </>
         )}
       </main>
