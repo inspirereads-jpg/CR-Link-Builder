@@ -1,46 +1,51 @@
 /* ============================================================
-   LinkDump — almanac / field-guide
-   A dark forest-green index column against a clean white page.
-   Marigold is reserved for celestial things.
+   CR7 — Chetans Dashbord
+   Deep forest-green index column, warm off-white workspace,
+   marigold reserved for celestial things and the save path.
    ============================================================ */
 
 :root {
   /* page */
-  --page: #ffffff;
-  --card: #fbfaf6;
+  --page: #fbfaf7;
+  --card: #ffffff;
 
   /* ink — greens, never neutral grey */
   --ink: #15271e;
   --ink-soft: #3f5a4b;
   --muted: #6f8477;
-  --faint: #a2b0a6;
+  --faint: #9aa89e;
 
   /* structure */
-  --rule: #e7e5dd;
-  --rule-strong: #cdcbc0;
+  --rule: #e9e6dd;
+  --rule-strong: #d5d2c7;
 
   /* accents */
   --green: #1c5540;
   --green-bright: #26775a;
-  --green-wash: #eaf3ed;
+  --green-wash: #e9f2ec;
   --gold: #c8901a;
   --gold-ink: #86600b;
-  --gold-wash: #fdf1cf;
+  --gold-wash: #fdf3d6;
+  --gold-edge: #edd08a;
   --brick: #a8442f;
 
   /* the index column, dark */
-  --nav-bg: #133328;
-  --nav-text: #dbe6dc;
-  --nav-muted: #85a08e;
+  --nav-bg: #123227;
+  --nav-bg-deep: #0d251d;
+  --nav-text: #d7e3d9;
+  --nav-muted: #82a08d;
   --nav-faint: #5a7565;
-  --nav-rule: rgba(219, 230, 220, 0.18);
-  --nav-hover: rgba(255, 255, 255, 0.055);
-  --nav-active: rgba(255, 255, 255, 0.085);
+  --nav-rule: rgba(215, 227, 217, 0.14);
+  --nav-hover: rgba(255, 255, 255, 0.06);
+  --nav-active: rgba(255, 255, 255, 0.1);
   --nav-gold: #e6ae3d;
-  --nav-cream: #f2ece0;
+  --nav-cream: #f3ede1;
 
-  --radius: 4px;
-  --shadow: 0 1px 0 rgba(21, 39, 30, 0.03), 0 8px 22px -14px rgba(21, 39, 30, 0.28);
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --shadow-card: 0 1px 2px rgba(21, 39, 30, 0.04), 0 1px 3px rgba(21, 39, 30, 0.03);
+  --shadow-pop: 0 8px 28px -10px rgba(21, 39, 30, 0.22), 0 2px 6px rgba(21, 39, 30, 0.06);
 }
 
 * {
@@ -57,17 +62,6 @@ body {
   font-size: 15px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-}
-
-/* Paper grain. Very low opacity — felt, not seen. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-  opacity: 0.35;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
 }
 
 a {
@@ -95,7 +89,7 @@ button {
 :focus-visible {
   outline: 2px solid var(--green-bright);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: 3px;
 }
 
 /* Symbol fonts only — the UI face has no astrological glyphs, and left to
@@ -109,44 +103,65 @@ button {
 
 .shell {
   display: grid;
-  grid-template-columns: 296px minmax(0, 1fr);
+  grid-template-columns: 276px 1fr;
   min-height: 100vh;
 }
 
 .sidebar {
   position: sticky;
   top: 0;
-  max-height: 100vh;
-  overflow-y: auto;
-  padding: 30px 20px 48px;
-  background: var(--nav-bg);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 14px 16px;
+  background: linear-gradient(180deg, var(--nav-bg) 0%, var(--nav-bg-deep) 100%);
   color: var(--nav-text);
 }
 
-.sidebar::-webkit-scrollbar {
-  width: 9px;
+.nav-scroll {
+  flex: 1;
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
 }
 
-.sidebar::-webkit-scrollbar-thumb {
-  background: rgba(219, 230, 220, 0.22);
-  border: 3px solid var(--nav-bg);
-  border-radius: 9px;
+.nav-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.nav-scroll::-webkit-scrollbar-thumb {
+  background: rgba(215, 227, 217, 0.2);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 8px;
 }
 
 /* ---------- masthead ---------- */
 
 .brand {
-  padding-bottom: 17px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid var(--nav-rule);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 2px 8px 18px;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: rgba(230, 174, 61, 0.14);
+  color: var(--nav-gold);
 }
 
 .brand h1 {
   font-family: var(--font-display), Georgia, serif;
   font-weight: 700;
-  font-size: 27px;
+  font-size: 24px;
   letter-spacing: -0.02em;
-  line-height: 1;
+  line-height: 1.05;
   margin: 0;
   color: var(--nav-cream);
 }
@@ -154,61 +169,61 @@ button {
 .brand p {
   font-family: var(--font-display), Georgia, serif;
   font-style: italic;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--nav-muted);
-  margin: 7px 0 0;
+  margin: 2px 0 0;
 }
 
-/* ---------- index list, table-of-contents style ---------- */
+/* ---------- index list ---------- */
 
 .nav-label {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.17em;
   color: var(--nav-faint);
-  padding: 22px 0 8px;
+  padding: 20px 10px 7px;
 }
 
 .nav-item {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  gap: 11px;
   width: 100%;
-  padding: 4px 9px 4px 8px;
+  padding: 7px 10px;
   border: 0;
-  border-left: 2px solid transparent;
-  border-radius: 0 3px 3px 0;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--nav-text);
   text-align: left;
-  transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+  transition: color 0.14s ease, background-color 0.14s ease;
 }
 
-.nav-item .glyph {
+.nav-icon {
+  display: grid;
+  place-items: center;
   width: 18px;
   flex-shrink: 0;
-  font-size: 13.5px;
-  color: var(--nav-faint);
+  color: var(--nav-muted);
   transition: color 0.14s ease;
 }
 
-.nav-item .label {
-  white-space: nowrap;
+.nav-icon .glyph {
+  font-size: 14px;
 }
 
-/* Dotted leader, the way a printed index runs the eye to the number. */
-.nav-item .leader {
+.nav-item .label {
   flex: 1;
-  min-width: 12px;
-  margin: 0 8px;
-  transform: translateY(-3px);
-  border-bottom: 1px dotted var(--nav-rule);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14.5px;
 }
 
 .nav-item .count {
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
-  color: var(--nav-muted);
+  color: var(--nav-faint);
 }
 
 .nav-item:hover {
@@ -216,99 +231,140 @@ button {
   color: #fff;
 }
 
-.nav-item:hover .glyph {
-  color: var(--nav-muted);
+.nav-item:hover .nav-icon {
+  color: var(--nav-text);
 }
 
 .nav-item.active {
   background: var(--nav-active);
-  border-left-color: var(--nav-gold);
   color: var(--nav-gold);
   font-weight: 600;
 }
 
-.nav-item.active .glyph,
+.nav-item.active .nav-icon,
 .nav-item.active .count {
   color: var(--nav-gold);
-}
-
-.nav-item.active .leader {
-  opacity: 0;
 }
 
 .nav-item.empty {
   color: var(--nav-faint);
 }
 
-.nav-item.empty .glyph {
+.nav-item.empty .nav-icon {
   opacity: 0.55;
 }
 
-.nav-item.empty .count {
-  color: var(--nav-faint);
+/* ---------- footer slot ---------- */
+
+.nav-footer {
+  flex-shrink: 0;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: rgba(230, 174, 61, 0.12);
+  border: 1px solid rgba(230, 174, 61, 0.22);
+}
+
+.nav-footer strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--nav-gold);
+}
+
+.nav-footer span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--nav-muted);
+}
+
+.nav-footer code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11px;
 }
 
 /* ============================ main ============================ */
 
 .main {
-  width: min(100%, 1080px);
-  padding: 40px clamp(24px, 5vw, 64px) 96px;
-  max-width: none;
-  /* Grid items default to min-width:auto, so one long unbreakable URL would
-     stretch this track past the viewport instead of ellipsing inside it. */
   min-width: 0;
+  padding: 0 30px 80px;
+  max-width: 1080px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 0 20px;
+}
+
+.topbar h2 {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: var(--ink);
 }
 
 /* ---------- composer ---------- */
 
-/* This is the one control the whole app exists for, so it gets real presence:
-   solid white against the page, a border you can actually see, and a focus
-   state. A near-white card on a white page just reads as a smudge. */
 .composer {
-  position: relative;
-  background: #fff;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
-  padding: 18px 20px 15px;
-  box-shadow: 0 1px 2px rgba(21, 39, 30, 0.05), 0 12px 26px -20px rgba(21, 39, 30, 0.45);
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+  padding: 14px;
+  background: linear-gradient(180deg, #fffdf7 0%, #fffefb 100%);
+  border: 1.5px solid var(--gold-edge);
+  border-radius: var(--r-lg);
+  box-shadow: 0 1px 2px rgba(200, 144, 26, 0.06), 0 10px 26px -18px rgba(200, 144, 26, 0.45);
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .composer:focus-within {
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(28, 85, 64, 0.1), 0 12px 26px -20px rgba(21, 39, 30, 0.45);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(200, 144, 26, 0.12), 0 10px 26px -18px rgba(200, 144, 26, 0.5);
 }
 
-/* Marigold spine down the left edge. */
-.composer::before {
-  content: '';
-  position: absolute;
-  left: -1px;
-  top: -1px;
-  bottom: -1px;
-  width: 4px;
-  background: var(--gold);
-  border-radius: var(--radius) 0 0 var(--radius);
+.composer-mark {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  flex-shrink: 0;
+  border-radius: var(--r-md);
+  background: var(--gold-wash);
+  border: 1px solid rgba(200, 144, 26, 0.2);
+  color: var(--gold);
+}
+
+.composer-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 4px 0 2px;
 }
 
 .composer textarea {
   width: 100%;
-  min-height: 108px;
+  min-height: 74px;
+  flex: 1;
   resize: vertical;
   background: transparent;
   border: 0;
   outline: none;
-  padding: 2px 2px 8px;
+  padding: 4px 4px 8px;
   color: var(--ink);
   font-size: 15px;
   line-height: 1.6;
 }
 
 .composer textarea::placeholder {
-  color: #8a9b8f;
+  color: #a2ac9d;
   font-family: var(--font-display), Georgia, serif;
   font-style: italic;
-  font-size: 15.5px;
+  font-size: 16px;
   opacity: 1; /* Firefox dims placeholders by default. */
 }
 
@@ -317,12 +373,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding-top: 11px;
-  border-top: 1px solid var(--rule);
-}
-
-.composer-row .hint {
-  color: var(--ink-soft);
+  padding-top: 8px;
 }
 
 .hint {
@@ -336,10 +387,10 @@ button {
   background: var(--green);
   color: #fff;
   border: 1px solid var(--green);
-  border-radius: var(--radius);
-  padding: 7px 20px;
+  border-radius: var(--r-sm);
+  padding: 9px 26px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 14.5px;
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
@@ -352,22 +403,20 @@ button {
   transform: translateY(1px);
 }
 
-/* Readable, but plainly inert — a ghost button here made the whole composer
-   look broken rather than idle. */
 .btn:disabled {
   background: #edf1ee;
   color: #8fa094;
-  border-color: #dbe0dc;
+  border-color: #dde2de;
   cursor: not-allowed;
 }
 
 .btn-ghost {
-  background: transparent;
+  background: var(--card);
   border: 1px solid var(--rule-strong);
   color: var(--ink-soft);
-  border-radius: var(--radius);
-  padding: 5px 12px;
-  font-size: 13px;
+  border-radius: var(--r-sm);
+  padding: 7px 16px;
+  font-size: 13.5px;
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
@@ -377,43 +426,64 @@ button {
   color: var(--green);
 }
 
-/* ---------- toolbar ---------- */
+/* ---------- search ---------- */
 
-.toolbar {
+.searchbar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 30px 0 0;
-  padding: 13px 14px;
+  gap: 11px;
+  margin-top: 16px;
+  padding: 4px 14px;
   background: var(--card);
   border: 1px solid var(--rule);
-  border-radius: var(--radius);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.15s ease;
+}
+
+.searchbar:focus-within {
+  border-color: var(--green);
+}
+
+.search-icon {
+  display: grid;
+  place-items: center;
+  color: var(--faint);
+  flex-shrink: 0;
 }
 
 .search {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--rule-strong);
-  border-radius: 0;
-  padding: 7px 2px;
   outline: none;
-  font-size: 14px;
-  transition: border-color 0.15s ease;
+  padding: 11px 0;
+  font-size: 14.5px;
 }
 
 .search::placeholder {
   color: var(--faint);
 }
 
-.search:focus {
-  border-bottom-color: var(--green);
+.clear-search {
+  background: transparent;
+  border: 0;
+  color: var(--faint);
+  padding: 4px 6px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+
+.clear-search:hover {
+  color: var(--brick);
+  background: #f8e6e2;
 }
 
 .status-line {
   font-size: 12.5px;
   color: var(--muted);
-  padding: 14px 2px 4px;
+  padding: 14px 4px 6px;
   min-height: 22px;
 }
 
@@ -423,7 +493,7 @@ button {
   background: var(--gold-wash);
   color: var(--gold-ink);
   padding: 1.5px 6px;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 .status-line .working {
@@ -431,7 +501,6 @@ button {
   font-weight: 500;
 }
 
-/* Three dots keeping time while the worker runs. */
 .status-line .working::after {
   content: '';
   animation: ellipsis 1.4s steps(4, end) infinite;
@@ -444,33 +513,44 @@ button {
   75% { content: '...'; }
 }
 
-/* ---------- entries ---------- */
+/* ============================ cards ============================ */
 
-.link-row {
+.cards.list {
   display: flex;
-  gap: 15px;
-  padding: 18px 14px 18px 12px;
-  margin-top: 10px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cards.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(288px, 1fr));
+  gap: 12px;
+}
+
+.card {
+  display: flex;
+  gap: 14px;
   align-items: flex-start;
-  border-left: 2px solid transparent;
-  background: #fff;
-  box-shadow: var(--shadow);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
-  animation-delay: calc(var(--i, 0) * 45ms);
+  padding: 15px 16px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-left: 3px solid transparent;
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+  animation: rise 0.42s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 38ms);
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(7px);
+    transform: translateY(8px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .link-row {
+  .card {
     animation: none;
   }
   .status-line .working::after {
@@ -479,34 +559,45 @@ button {
   }
 }
 
-.link-row:hover {
-  background: var(--card);
+.card:hover {
   border-left-color: var(--gold);
+  box-shadow: var(--shadow-pop);
 }
 
-.link-row.pending {
-  opacity: 0.6;
+.card.pending {
+  opacity: 0.66;
+  background: #fcfbf8;
 }
 
-.link-row img {
-  width: 17px;
-  height: 17px;
-  border-radius: 3px;
-  margin-top: 4px;
+.card-thumb {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
   flex-shrink: 0;
+  border-radius: 11px;
   background: var(--green-wash);
+  border: 1px solid var(--rule);
+  overflow: hidden;
 }
 
-.link-body {
+.card-thumb img {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+}
+
+.card-body {
   flex: 1;
   min-width: 0;
 }
 
-.link-title {
+.card-title {
   display: block;
+  font-family: var(--font-display), Georgia, serif;
   font-weight: 600;
-  font-size: 15px;
-  letter-spacing: -0.005em;
+  font-size: 16px;
+  letter-spacing: -0.01em;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -514,111 +605,49 @@ button {
   transition: color 0.15s ease;
 }
 
-.link-title:hover {
+.card-title:hover {
   color: var(--green-bright);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
 }
 
-/* The AI's note, set as an editorial annotation. */
-.link-summary {
+/* The model's note, set as an editorial annotation. */
+.card-summary {
   font-family: var(--font-display), Georgia, serif;
   font-style: italic;
   font-size: 14px;
   line-height: 1.45;
   color: var(--ink-soft);
-  margin-top: 3px;
+  margin: 3px 0 0;
   overflow-wrap: anywhere;
 }
 
-/* Your note, not the model's. Deliberately unlike .link-summary — upright sans
-   against its italic serif — so at a glance you can tell your own words from
-   the machine's. Marigold rule, like something written in the margin. */
-.note {
-  display: block;
-  width: 100%;
-  margin-top: 8px;
-  padding: 5px 0 5px 11px;
-  border: 0;
-  border-left: 2px solid var(--gold);
-  background: transparent;
-  border-radius: 0;
-  font-family: var(--font-body), sans-serif;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--ink);
-  text-align: left;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  transition: background-color 0.15s ease;
-}
-
-.note:hover {
-  background: var(--gold-wash);
-}
-
-.note-input {
-  display: block;
-  width: 100%;
-  margin-top: 8px;
-  padding: 7px 10px;
-  border: 1px solid var(--gold);
-  border-radius: 3px;
-  background: #fffdf6;
-  outline: none;
-  resize: vertical;
-  font-family: var(--font-body), sans-serif;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--ink);
-}
-
-.note-input::placeholder {
-  color: #b09a63;
-}
-
-.icon-btn.note-btn.has-note {
-  color: var(--gold);
-}
-
-/* Outweighs .icon-btn:hover, which is the delete button's red and is declared
-   later in the file. */
-.icon-btn.note-btn:hover {
-  color: var(--gold-ink);
-  border-color: #ebd393;
-  background: var(--gold-wash);
-}
-
-.link-meta {
+.card-meta {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 8px;
+  margin-top: 9px;
   font-size: 12px;
   color: var(--muted);
 }
 
-.link-meta .dot {
+.card-meta .dot {
   color: var(--faint);
 }
 
 .tag {
-  border: 1px solid var(--rule-strong);
-  border-radius: 3px;
-  padding: 1px 7px;
+  border: 1px solid #d3e2d8;
+  border-radius: 6px;
+  padding: 2px 9px;
   font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   color: var(--green);
   background: var(--green-wash);
-  border-color: #cfe0d5;
 }
 
 .tag.sign {
   background: var(--gold-wash);
-  border-color: #ebd393;
+  border-color: var(--gold-edge);
   color: var(--gold-ink);
 }
 
@@ -641,50 +670,234 @@ button {
   font-weight: 500;
 }
 
-/* ---------- row actions ---------- */
+/* ---------- your note ---------- */
 
-.link-actions {
+/* Deliberately unlike .card-summary — upright sans against its italic serif —
+   so at a glance you can tell your own words from the machine's. */
+.note {
+  display: block;
+  width: 100%;
+  margin-top: 9px;
+  padding: 6px 0 6px 11px;
+  border: 0;
+  border-left: 2px solid var(--gold);
+  background: transparent;
+  font-family: var(--font-body), sans-serif;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  transition: background-color 0.15s ease;
+}
+
+.note:hover {
+  background: var(--gold-wash);
+}
+
+.note-input {
+  display: block;
+  width: 100%;
+  margin-top: 9px;
+  padding: 8px 11px;
+  border: 1px solid var(--gold);
+  border-radius: var(--r-sm);
+  background: #fffdf6;
+  outline: none;
+  resize: vertical;
+  font-family: var(--font-body), sans-serif;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.note-input::placeholder {
+  color: #b09a63;
+}
+
+/* ---------- card actions ---------- */
+
+.card-actions {
   display: flex;
   gap: 6px;
   align-items: center;
   flex-shrink: 0;
-  opacity: 0.72;
-  transition: opacity 0.15s ease;
 }
 
-.link-row:hover .link-actions,
-.link-row:focus-within .link-actions {
-  opacity: 1;
-}
-
-.link-actions select {
-  background: #fff;
-  border: 1px solid var(--rule-strong);
-  border-radius: 3px;
-  padding: 3px 5px;
-  font-size: 12px;
-  color: var(--ink-soft);
-  outline: none;
-}
-
-.link-actions select:hover {
-  border-color: var(--green);
-}
-
-.icon-btn {
+.ghost-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
   background: transparent;
   border: 1px solid transparent;
+  border-radius: var(--r-sm);
   color: var(--faint);
-  padding: 3px 7px;
-  border-radius: 3px;
-  font-size: 13px;
-  line-height: 1.2;
+  font-size: 15px;
+  line-height: 1;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.icon-btn:hover {
-  color: var(--brick);
-  border-color: #e2b8ae;
+.ghost-icon:hover {
+  color: var(--green);
+  background: var(--green-wash);
+  border-color: #d3e2d8;
+}
+
+.ghost-icon.has-note {
+  color: var(--gold);
+}
+
+.ghost-icon.has-note:hover {
+  color: var(--gold-ink);
+  background: var(--gold-wash);
+  border-color: var(--gold-edge);
+}
+
+.select-wrap {
+  position: relative;
+}
+
+.select-wrap::after {
+  content: '▾';
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.card-actions select {
+  appearance: none;
+  height: 32px;
+  padding: 0 26px 0 11px;
+  background: var(--card);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sm);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  outline: none;
+  cursor: pointer;
+}
+
+.card-actions select:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* ---------- overflow menu ---------- */
+
+.menu-wrap {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  min-width: 152px;
+  padding: 5px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop);
+}
+
+.menu a,
+.menu button {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+
+.menu a:hover,
+.menu button:hover {
+  background: var(--green-wash);
+  color: var(--green);
+}
+
+.menu button.danger:hover {
   background: #f8e6e2;
+  color: var(--brick);
+}
+
+/* ---------- footer ---------- */
+
+.list-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.count-pill {
+  padding: 7px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.view-toggle {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+.view-toggle button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.view-toggle button:hover {
+  color: var(--green);
+}
+
+.view-toggle button.active {
+  background: var(--green);
+  color: #fff;
+}
+
+/* In grid mode a card becomes a tile: content stacks and the actions sit on
+   their own line, since 288px cannot hold a title and three controls. */
+.cards.grid .card {
+  flex-direction: column;
+  gap: 11px;
+}
+
+.cards.grid .card-actions {
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.cards.grid .card-title {
+  white-space: normal;
+  overflow: visible;
 }
 
 /* ---------- empty ---------- */
@@ -721,16 +934,16 @@ button {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: var(--nav-bg);
+  background: linear-gradient(160deg, var(--nav-bg) 0%, var(--nav-bg-deep) 100%);
 }
 
 .login form {
   position: relative;
-  background: var(--page);
-  border-radius: var(--radius);
-  padding: 34px 32px 30px;
+  background: var(--card);
+  border-radius: var(--r-lg);
+  padding: 36px 32px 30px;
   width: 100%;
-  max-width: 348px;
+  max-width: 352px;
   box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.6);
 }
 
@@ -740,14 +953,14 @@ button {
   left: 0;
   top: 0;
   bottom: 0;
-  width: 3px;
+  width: 4px;
   background: var(--gold);
-  border-radius: var(--radius) 0 0 var(--radius);
+  border-radius: var(--r-lg) 0 0 var(--r-lg);
 }
 
 .login h1 {
   font-family: var(--font-display), Georgia, serif;
-  font-size: 26px;
+  font-size: 27px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--green);
@@ -759,24 +972,23 @@ button {
   font-style: italic;
   font-size: 13px;
   color: var(--muted);
-  margin: 6px 0 22px;
+  margin: 6px 0 24px;
 }
 
 .login input {
   width: 100%;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--rule-strong);
-  border-radius: 0;
-  padding: 8px 2px;
+  background: var(--page);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sm);
+  padding: 11px 13px;
   outline: none;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   font-size: 15px;
   transition: border-color 0.15s ease;
 }
 
 .login input:focus {
-  border-bottom-color: var(--green);
+  border-color: var(--green);
 }
 
 .login .btn {
@@ -792,13 +1004,11 @@ button {
 
 /* ============================ small screens ============================ */
 
-/* Collapsed-index header. Desktop never renders this, and a display:none child
-   occupies no grid track, so the two-column layout is unaffected. */
 .mobile-bar {
   display: none;
 }
 
-@media (max-width: 780px) {
+@media (max-width: 860px) {
   .shell {
     grid-template-columns: 1fr;
   }
@@ -865,118 +1075,72 @@ button {
   .sidebar.open {
     display: block;
     position: static;
-    max-height: none;
-    padding: 6px 12px 20px;
+    height: auto;
+    padding: 8px 12px 18px;
   }
 
   .sidebar .brand {
     display: none;
   }
 
-  /* Finger-sized rows, not mouse-sized. */
   .nav-item {
-    min-height: 42px;
-    padding: 9px 12px;
-    border-radius: 0 4px 4px 0;
-  }
-
-  .nav-item .count {
-    font-size: 13px;
-  }
-
-  .nav-label {
-    padding: 16px 0 6px;
+    min-height: 44px;
   }
 
   .main {
-    padding: 20px 15px 64px;
+    padding: 0 14px 64px;
   }
 
-  .composer {
-    padding: 14px 14px 11px;
+  .topbar {
+    padding: 18px 0 14px;
   }
 
-  .composer textarea {
-    min-height: 100px;
+  .topbar h2 {
+    font-size: 21px;
   }
 
-  .composer-row,
-  .toolbar {
+  /* The mark is decoration; on a phone the width is better spent on the box. */
+  .composer-mark {
+    display: none;
+  }
+
+  .composer-row {
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
   }
 
-  .btn,
-  .btn-ghost,
-  .search {
+  .btn {
     width: 100%;
   }
 
-  .search {
-    padding: 9px 2px;
-  }
-
-  /* Actions get their own line. Squeezed beside the title they leave ~180px
-     for text and every entry ellipses down to nothing. */
-  .link-row {
+  .card {
     flex-wrap: wrap;
-    padding: 15px 4px;
   }
 
-  .link-title {
+  .card-title {
     white-space: normal;
     overflow: visible;
     overflow-wrap: anywhere;
   }
 
-  .link-actions {
-    opacity: 1;
+  .card-actions {
     width: 100%;
     justify-content: flex-end;
-    margin-top: 10px;
+    margin-top: 4px;
   }
 
-  .link-actions select {
-    min-height: 38px;
-  }
-
-  .icon-btn {
-    min-width: 42px;
-    min-height: 38px;
+  .cards.grid {
+    grid-template-columns: 1fr;
   }
 }
 
-/* iOS Safari zooms the whole page when a focused field is under 16px. Applies
-   below the tablet breakpoint too, so it lives outside the block above. */
+/* iOS Safari zooms the whole page when a focused field is under 16px. */
 @media (max-width: 900px) {
   .composer textarea,
   .composer textarea::placeholder,
   .search,
   .login input {
     font-size: 16px;
-  }
-}
-
-@media (max-width: 520px) {
-  .mobile-bar h1 {
-    font-size: 19px;
-  }
-
-  .main {
-    padding: 18px 12px 56px;
-  }
-
-  .nav-item .label {
-    white-space: normal;
-  }
-
-  .link-meta {
-    gap: 6px;
-  }
-
-  .tag {
-    max-width: 100%;
-    overflow-wrap: anywhere;
   }
 }
