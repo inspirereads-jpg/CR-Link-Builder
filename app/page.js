@@ -4,18 +4,29 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Sidebar from '@/components/Sidebar';
 import LinkRow from '@/components/LinkRow';
 import ScrapePanel from '@/components/ScrapePanel';
+import StatCards from '@/components/StatCards';
 import { GridIcon, LinkIcon, ListIcon, SearchIcon } from '@/components/Icons';
 
 const POLL_MS = 5000;
+// Must match PAGE_SIZE in lib/links.js.
+const PAGE_SIZE = 100;
 // Stop polling after a minute of a stuck queue — that means the worker isn't
 // running, and there's no point hammering the API until it is.
 const MAX_IDLE_POLLS = 12;
 
 export default function Home() {
   const [links, setLinks] = useState([]);
+  // How many rows the list is currently showing. Grows by a page at a time;
+  // resets whenever the filter changes so a new view starts from the top.
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [total, setTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [stats, setStats] = useState({ categories: {}, zodiac: {}, pending: 0, total: 0 });
   const [category, setCategory] = useState(null);
   const [zodiac, setZodiac] = useState(null);
+  const [favorite, setFavorite] = useState(false);
+  const [readLater, setReadLater] = useState(false);
+  const [sort, setSort] = useState('latest');
   const [query, setQuery] = useState('');
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
@@ -31,12 +42,34 @@ export default function Home() {
 
   const idlePolls = useRef(0);
   const lastPending = useRef(0);
+  const searchRef = useRef(null);
+
+  // "/" jumps to search, the way it does in GitHub and Slack. Ignored while
+  // you are already typing somewhere, or it would swallow the character.
+  useEffect(() => {
+    function onKey(event) {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+      const el = document.activeElement;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) {
+        return;
+      }
+      event.preventDefault();
+      searchRef.current?.focus();
+    }
+
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const load = useCallback(async () => {
     const params = new URLSearchParams();
     if (category) params.set('category', category);
     if (zodiac) params.set('zodiac', zodiac);
     if (query.trim()) params.set('q', query.trim());
+    if (favorite) params.set('favorite', 'true');
+    if (readLater) params.set('readLater', 'true');
+    params.set('sort', sort);
+    params.set('limit', String(limit));
 
     const [linksRes, statsRes] = await Promise.all([
       fetch(`/api/links?${params}`),
@@ -56,10 +89,20 @@ export default function Home() {
     const problem = linksData.error || statsData.error;
     setFailure(problem || '');
 
-    if (linksData.links) setLinks(linksData.links);
+    if (linksData.links) {
+      setLinks(linksData.links);
+      setTotal(linksData.total ?? linksData.links.length);
+    }
     if (!statsData.error) setStats(statsData);
     setLoading(false);
-  }, [category, zodiac, query]);
+    setLoadingMore(false);
+  }, [category, zodiac, query, limit, favorite, readLater, sort]);
+
+  // A new filter or search is a new view — start it at the first page rather
+  // than carrying over however far you had scrolled in the previous one.
+  useEffect(() => {
+    setLimit(PAGE_SIZE);
+  }, [category, zodiac, query, favorite, readLater, sort]);
 
   // Debounced so typing in the search box doesn't fire a request per keystroke.
   useEffect(() => {
@@ -68,6 +111,7 @@ export default function Home() {
         load().catch((err) => {
           setFailure(err.message || 'Could not reach the server');
           setLoading(false);
+          setLoadingMore(false);
         });
       },
       query ? 300 : 0,
@@ -152,14 +196,19 @@ export default function Home() {
   const onRetry = (id) => patch(id, { retry: true });
   const onNote = (id, note) => patch(id, { note });
 
+  const onFlag = (id, body) => patch(id, body);
+
   function onFilter(next) {
     if ('category' in next) setCategory(next.category);
     if ('zodiac' in next) setZodiac(next.zodiac);
+    if ('favorite' in next) setFavorite(next.favorite);
+    if ('readLater' in next) setReadLater(next.readLater);
     setNavOpen(false);
   }
 
-  const filtered = Boolean(query || category || zodiac);
-  const heading = tab === 'scrape' ? 'Scrape' : zodiac || category || 'Dashboard';
+  const filtered = Boolean(query || category || zodiac || favorite || readLater);
+  const slice = favorite ? 'Favorites' : readLater ? 'Read later' : zodiac || category;
+  const heading = tab === 'scrape' ? 'Scrape' : slice || 'Dashboard';
 
   return (
     <div className="shell">
@@ -182,6 +231,8 @@ export default function Home() {
         stats={stats}
         category={category}
         zodiac={zodiac}
+        favorite={favorite}
+        readLater={readLater}
         onFilter={onFilter}
         open={navOpen}
       />
@@ -229,6 +280,8 @@ export default function Home() {
           <ScrapePanel onSaved={load} />
         ) : (
           <>
+        <StatCards stats={stats} onFilter={onFilter} />
+
         <form className="composer" onSubmit={save}>
           <span className="composer-mark" aria-hidden="true">
             <LinkIcon />
@@ -257,16 +310,25 @@ export default function Home() {
             <SearchIcon />
           </span>
           <input
+            ref={searchRef}
             className="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search titles, notes, page text…"
+            placeholder="Search titles, notes, page text…   (press /)"
           />
           {query && (
             <button className="clear-search" onClick={() => setQuery('')} aria-label="Clear search">
               ✕
             </button>
           )}
+
+          <div className="sort-wrap">
+            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort order">
+              <option value="latest">Latest</option>
+              <option value="oldest">Oldest</option>
+              <option value="title">A–Z</option>
+            </select>
+          </div>
         </div>
 
         <div className="status-line">
@@ -281,11 +343,10 @@ export default function Home() {
 
           {/* Full-text search can match on page content you never see, so say
               how many hits there were rather than leaving it to be inferred. */}
+          {/* Counts the whole match, not just the page currently loaded. */}
           {stats.pending === 0 && !loading && filtered && (
             <span>
-              {links.length === 0
-                ? 'No matches'
-                : `${links.length} ${links.length === 1 ? 'result' : 'results'}`}
+              {total === 0 ? 'No matches' : `${total} ${total === 1 ? 'result' : 'results'}`}
               {query && ' for “' + query.trim() + '”'}
             </span>
           )}
@@ -314,14 +375,32 @@ export default function Home() {
                   onRecategorize={onRecategorize}
                   onRetry={onRetry}
                   onNote={onNote}
+                  onFlag={onFlag}
                 />
               ))}
             </div>
 
             <footer className="list-footer">
+              {/* Says "of N" whenever more exist, so a truncated list can never
+                  look like the whole collection. */}
               <span className="count-pill">
-                Loaded {links.length} item{links.length === 1 ? '' : 's'}
+                {links.length < total
+                  ? `Showing ${links.length} of ${total}`
+                  : `Loaded ${links.length} item${links.length === 1 ? '' : 's'}`}
               </span>
+
+              {links.length < total && (
+                <button
+                  className="btn-ghost load-more"
+                  disabled={loadingMore}
+                  onClick={async () => {
+                    setLoadingMore(true);
+                    setLimit((n) => n + PAGE_SIZE);
+                  }}
+                >
+                  {loadingMore ? 'Loading…' : `Load ${Math.min(PAGE_SIZE, total - links.length)} more`}
+                </button>
+              )}
 
               <div className="view-toggle" role="group" aria-label="View style">
                 <button

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { deleteLink, setCategory, setNote, requeue } from '@/lib/links';
+import { deleteLink, setCategory, setNote, setFlag, requeue } from '@/lib/links';
 
 export const runtime = 'nodejs';
 
@@ -28,6 +28,8 @@ export async function PATCH(request, { params }) {
     let link;
     if (body.retry) link = await requeue(params.id);
     else if (typeof body.note === 'string') link = await setNote(params.id, body.note);
+    else if (typeof body.favorite === 'boolean') link = await setFlag(params.id, 'favorite', body.favorite);
+    else if (typeof body.readLater === 'boolean') link = await setFlag(params.id, 'readLater', body.readLater);
     else link = await setCategory(params.id, body.category);
 
     return link

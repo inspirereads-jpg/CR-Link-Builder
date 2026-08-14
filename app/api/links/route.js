@@ -8,13 +8,18 @@ export async function GET(request) {
   const params = request.nextUrl.searchParams;
 
   try {
-    const links = await listLinks({
+    // Returns { links, total } — total is for the same filter, so the client
+    // knows whether anything is left beyond what it asked for.
+    const result = await listLinks({
       category: params.get('category') || undefined,
       zodiac: params.get('zodiac') || undefined,
       q: params.get('q') || undefined,
-      page: params.get('page') || 0,
+      limit: params.get('limit') || undefined,
+      sort: params.get('sort') || undefined,
+      favorite: params.get('favorite') || undefined,
+      readLater: params.get('readLater') || undefined,
     });
-    return NextResponse.json({ links });
+    return NextResponse.json(result);
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

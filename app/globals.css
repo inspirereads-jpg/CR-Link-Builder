@@ -473,6 +473,23 @@ button {
   color: var(--muted);
 }
 
+.cand-domain {
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.cand-path {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.cand-via {
+  color: var(--faint);
+  font-style: italic;
+}
+
 .candidate-open {
   flex-shrink: 0;
   padding: 2px 6px;
@@ -484,6 +501,155 @@ button {
 .candidate-open:hover {
   color: var(--green);
   background: var(--green-wash);
+}
+
+/* ---------- stat cards ---------- */
+
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px 14px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  font: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.stat-card.clickable {
+  cursor: pointer;
+}
+
+.stat-card.clickable:hover {
+  border-color: var(--rule-strong);
+  box-shadow: var(--shadow-pop);
+  transform: translateY(-1px);
+}
+
+.stat-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 9px;
+}
+
+.tone-green .stat-icon {
+  background: var(--green-wash);
+  color: var(--green);
+}
+
+.tone-gold .stat-icon {
+  background: var(--gold-wash);
+  color: var(--gold);
+}
+
+.tone-plain .stat-icon {
+  background: #f1f0ea;
+  color: var(--muted);
+}
+
+.stat-body {
+  min-width: 0;
+}
+
+.stat-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.stat-value {
+  display: block;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.stat-value.small {
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.stat-note {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- sort ---------- */
+
+.sort-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.sort-wrap::after {
+  content: '▾';
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.sort-wrap select {
+  appearance: none;
+  height: 32px;
+  padding: 0 26px 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sm);
+  background: var(--page);
+  font-size: 13px;
+  color: var(--ink-soft);
+  outline: none;
+  cursor: pointer;
+}
+
+.sort-wrap select:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* ---------- flag buttons ---------- */
+
+.ghost-icon.star.on {
+  color: var(--gold);
+}
+
+.ghost-icon.star:hover,
+.ghost-icon.later.on:hover {
+  color: var(--gold-ink);
+  background: var(--gold-wash);
+  border-color: var(--gold-edge);
+}
+
+.ghost-icon.later.on {
+  color: var(--green-bright);
+  background: var(--green-wash);
+  border-color: #d3e2d8;
 }
 
 /* ---------- composer ---------- */
@@ -1350,7 +1516,15 @@ button {
   .scrape-input::placeholder,
   .note-input,
   .search,
-  .login input {
+  .login input,
+  /* Selects zoom on focus too, not just text fields. */
+  .sort-wrap select,
+  .card-actions select {
     font-size: 16px;
+  }
+
+  .sort-wrap select,
+  .card-actions select {
+    height: 38px;
   }
 }
