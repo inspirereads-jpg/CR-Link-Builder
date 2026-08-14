@@ -103,6 +103,32 @@ export function GridIcon() {
   );
 }
 
+export function StarIcon({ filled = false }) {
+  return (
+    <svg {...base} width="15" height="15" fill={filled ? 'currentColor' : 'none'}>
+      <path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" />
+    </svg>
+  );
+}
+
+export function ClockIcon() {
+  return (
+    <svg {...base} width="15" height="15">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5.3l3.3 2" />
+    </svg>
+  );
+}
+
+export function TrendIcon() {
+  return (
+    <svg {...base} width="15" height="15">
+      <path d="M3 16.5l5.5-5.5 3.5 3.5L21 5" />
+      <path d="M15.5 5H21v5.5" />
+    </svg>
+  );
+}
+
 export function LinkIcon() {
   return (
     <svg {...base} width="22" height="22">

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { CATEGORIES, ZODIAC_GLYPHS } from '@/lib/categories';
-import { NoteIcon } from '@/components/Icons';
+import { ClockIcon, NoteIcon, StarIcon } from '@/components/Icons';
 
 function timeAgo(iso) {
   const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -19,7 +19,15 @@ function timeAgo(iso) {
   return 'just now';
 }
 
-export default function LinkRow({ link, index, onDelete, onRecategorize, onRetry, onNote }) {
+export default function LinkRow({
+  link,
+  index,
+  onDelete,
+  onRecategorize,
+  onRetry,
+  onNote,
+  onFlag,
+}) {
   const pending = link.status === 'pending' || link.status === 'working';
   const failed = link.status === 'failed';
 
@@ -134,6 +142,26 @@ export default function LinkRow({ link, index, onDelete, onRecategorize, onRetry
       </div>
 
       <div className="card-actions">
+        <button
+          className={`ghost-icon star${link.favorite ? ' on' : ''}`}
+          onClick={() => onFlag(link._id, { favorite: !link.favorite })}
+          aria-pressed={Boolean(link.favorite)}
+          aria-label={link.favorite ? 'Remove from favorites' : 'Add to favorites'}
+          title={link.favorite ? 'Remove from favorites' : 'Add to favorites'}
+        >
+          <StarIcon filled={Boolean(link.favorite)} />
+        </button>
+
+        <button
+          className={`ghost-icon later${link.readLater ? ' on' : ''}`}
+          onClick={() => onFlag(link._id, { readLater: !link.readLater })}
+          aria-pressed={Boolean(link.readLater)}
+          aria-label={link.readLater ? 'Remove from read later' : 'Save for later'}
+          title={link.readLater ? 'Remove from read later' : 'Save for later'}
+        >
+          <ClockIcon />
+        </button>
+
         <button
           className={`ghost-icon${link.note ? ' has-note' : ''}`}
           onClick={openNote}

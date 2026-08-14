@@ -1,9 +1,9 @@
 'use client';
 
 import { CATEGORIES, ZODIAC, ZODIAC_GLYPHS } from '@/lib/categories';
-import { CategoryIcon, LogoMark } from '@/components/Icons';
+import { CategoryIcon, ClockIcon, LogoMark, StarIcon } from '@/components/Icons';
 
-function NavItem({ label, icon, glyph, count, active, onClick }) {
+function NavItem({ label, icon, glyph, node, count, active, onClick }) {
   return (
     <button
       className={`nav-item${active ? ' active' : ''}${count ? '' : ' empty'}`}
@@ -11,13 +11,14 @@ function NavItem({ label, icon, glyph, count, active, onClick }) {
       aria-pressed={active}
     >
       <span className="nav-icon">
-        {glyph ? (
-          <span className="glyph" aria-hidden="true">
-            {glyph}
-          </span>
-        ) : (
-          <CategoryIcon name={icon} />
-        )}
+        {node ||
+          (glyph ? (
+            <span className="glyph" aria-hidden="true">
+              {glyph}
+            </span>
+          ) : (
+            <CategoryIcon name={icon} />
+          ))}
       </span>
       <span className="label">{label}</span>
       <span className="count">{count || '—'}</span>
@@ -25,11 +26,23 @@ function NavItem({ label, icon, glyph, count, active, onClick }) {
   );
 }
 
-export default function Sidebar({ stats, category, zodiac, onFilter, open }) {
+export default function Sidebar({
+  stats,
+  category,
+  zodiac,
+  favorite,
+  readLater,
+  onFilter,
+  open,
+}) {
+  // Picking a category clears the flag views and vice versa — they are
+  // alternative ways of slicing the same list, not stackable filters.
   const toggle = (key, value) => {
     const current = key === 'category' ? category : zodiac;
-    onFilter({ [key]: value === current ? null : value });
+    onFilter({ [key]: value === current ? null : value, favorite: false, readLater: false });
   };
+
+  const noSlice = !category && !zodiac && !favorite && !readLater;
 
   return (
     <aside id="index-nav" className={`sidebar${open ? ' open' : ''}`}>
@@ -48,8 +61,28 @@ export default function Sidebar({ stats, category, zodiac, onFilter, open }) {
           label="Everything"
           icon="Everything"
           count={stats.total}
-          active={!category && !zodiac}
-          onClick={() => onFilter({ category: null, zodiac: null })}
+          active={noSlice}
+          onClick={() => onFilter({ category: null, zodiac: null, favorite: false, readLater: false })}
+        />
+
+        <NavItem
+          label="Favorites"
+          node={<StarIcon filled={favorite} />}
+          count={stats.favorites}
+          active={favorite}
+          onClick={() =>
+            onFilter({ favorite: !favorite, readLater: false, category: null, zodiac: null })
+          }
+        />
+
+        <NavItem
+          label="Read later"
+          node={<ClockIcon />}
+          count={stats.readLater}
+          active={readLater}
+          onClick={() =>
+            onFilter({ readLater: !readLater, favorite: false, category: null, zodiac: null })
+          }
         />
 
         <div className="nav-label">Category</div>
