@@ -27,6 +27,29 @@ describe('buildQuery', () => {
     expect(buildQuery({ category: 'Nonsense', zodiac: 'Ophiuchus' })).toEqual({});
   });
 
+  test('filters to favorites', () => {
+    expect(buildQuery({ favorite: true })).toEqual({ favorite: true });
+    expect(buildQuery({ favorite: 'true' })).toEqual({ favorite: true });
+  });
+
+  test('filters to read later', () => {
+    expect(buildQuery({ readLater: true })).toEqual({ readLater: true });
+    expect(buildQuery({ readLater: 'true' })).toEqual({ readLater: true });
+  });
+
+  // "Not favorited" is not a view anyone asks for, and adding the constraint
+  // would wrongly exclude every link saved before the field existed.
+  test('never filters for the absence of a flag', () => {
+    expect(buildQuery({ favorite: false, readLater: false })).toEqual({});
+    expect(buildQuery({ favorite: 'false' })).toEqual({});
+  });
+
+  test('a flag stacks with a search term', () => {
+    const filter = buildQuery({ favorite: true, q: 'claude' });
+    expect(filter.favorite).toBe(true);
+    expect(filter.$or).toBeDefined();
+  });
+
   test('search covers title, summary, url, description, note and page text', () => {
     const filter = buildQuery({ q: 'claude' });
     const fields = filter.$or.map((clause) => Object.keys(clause)[0]);
