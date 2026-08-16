@@ -3,6 +3,7 @@ const {
   coerceCategory,
   coerceZodiac,
   coerceSummary,
+  coerceDigest,
   parseCategorization,
 } = require('../lib/parse-ai');
 
@@ -108,18 +109,51 @@ describe('coerceSummary', () => {
   });
 });
 
+describe('coerceDigest', () => {
+  test('keeps a normal multi-sentence digest', () => {
+    const text = 'It argues X. It shows Y with data. The takeaway is Z.';
+    expect(coerceDigest(text)).toBe(text);
+  });
+
+  test('collapses whitespace across lines', () => {
+    expect(coerceDigest('One.\n\n  Two.')).toBe('One. Two.');
+  });
+
+  test('truncates a model that ignored the length instruction', () => {
+    const out = coerceDigest('word '.repeat(1000));
+    expect(out.length).toBe(900);
+    expect(out.endsWith('…')).toBe(true);
+  });
+
+  test('returns empty when absent, so a missing digest is simply hidden', () => {
+    expect(coerceDigest(undefined)).toBe('');
+    expect(coerceDigest(null)).toBe('');
+    expect(coerceDigest(42)).toBe('');
+  });
+});
+
 describe('parseCategorization', () => {
   const ids = ['aaa', 'bbb'];
 
   test('maps results by id', () => {
     const raw = JSON.stringify([
-      { id: 'aaa', category: 'Dev', zodiac: [], summary: 'A repo' },
+      { id: 'aaa', category: 'Dev', zodiac: [], summary: 'A repo', digest: 'Longer read.' },
       { id: 'bbb', category: 'Astrology', zodiac: ['Mesha'], summary: 'Aries piece' },
     ]);
     const out = parseCategorization(raw, ids);
 
-    expect(out.get('aaa')).toEqual({ category: 'Dev', zodiac: [], summary: 'A repo' });
+    expect(out.get('aaa')).toEqual({
+      category: 'Dev',
+      zodiac: [],
+      summary: 'A repo',
+      digest: 'Longer read.',
+    });
     expect(out.get('bbb').zodiac).toEqual(['Aries']);
+  });
+
+  test('a missing digest is empty, not undefined', () => {
+    const raw = JSON.stringify([{ id: 'aaa', category: 'Dev', zodiac: [], summary: 'x' }]);
+    expect(parseCategorization(raw, ids).get('aaa').digest).toBe('');
   });
 
   test('matches on id, not array position', () => {
@@ -167,6 +201,7 @@ describe('parseCategorization', () => {
       category: 'Other',
       zodiac: [],
       summary: '',
+      digest: '',
     });
   });
 });
