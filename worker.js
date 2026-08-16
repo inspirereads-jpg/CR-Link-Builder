@@ -9,6 +9,9 @@
 //   node worker.js --refetch  re-scrape links with no stored page text, so
 //                             search can reach into their content. Does not
 //                             re-categorize and never overwrites your notes.
+//   node worker.js --digest   write digests for links saved before digests
+//                             existed. Re-runs categorization on those rows,
+//                             but keeps any category you set by hand.
 //
 // Safe to run twice at once: each link is claimed atomically before work
 // starts, so two workers split the queue rather than duplicating it.
@@ -22,6 +25,10 @@ const { scrape } = require('./lib/scrape');
 const { categorize } = require('./lib/categorize');
 
 const BATCH_SIZE = 10; // links per Claude call — CLI startup dominates, so batch.
+// Digest backfill sends the stored page text along, so each link costs roughly
+// ten times the tokens. Smaller batches keep a call inside the timeout and
+// mean a failure loses less work.
+const DIGEST_BATCH = 4;
 const SCRAPE_CONCURRENCY = 5;
 const MAX_ATTEMPTS = 3;
 const RUN_LIMIT = 200; // links per run, so a huge backlog stays interruptible.
@@ -104,6 +111,7 @@ async function applyResult(links, doc, result) {
         category: result.category,
         zodiac: result.zodiac,
         summary: result.summary,
+        digest: result.digest,
         error: null,
         categorizedAt: new Date(),
       },
@@ -143,6 +151,9 @@ async function processBatch(links, docs) {
     url: d.url,
     title: d.title,
     description: d.description,
+    // Already stored from the fetch, so grounding the summary in the page's
+    // own words costs nothing but prompt tokens.
+    excerpt: d.excerpt,
   }));
 
   // A CLI-level failure (not logged in, timed out) would hit every batch, so it
@@ -250,9 +261,87 @@ async function refetchMissing() {
   log(`\nStored text for ${stored}/${docs.length}. The rest block scraping or render via JS.`);
 }
 
+/**
+ * Backfill digests for links categorized before the field existed.
+ *
+ * Sends them back through the normal batch path, then writes only summary and
+ * digest — category and zodiac are left alone, so a manual override you made
+ * months ago is never silently replaced by a fresh guess.
+ */
+async function backfillDigests() {
+  const links = await getLinks();
+  const docs = await links
+    .find({
+      status: 'done',
+      // Without stored page text there is nothing to digest, and asking again
+      // every run would burn the quota re-deciding the same impossibility.
+      excerpt: { $nin: ['', null] },
+      $or: [{ digest: { $exists: false } }, { digest: '' }],
+    })
+    .toArray();
+
+  if (docs.length === 0) {
+    log('Every link with page text already has a digest.');
+    return;
+  }
+
+  log(`Writing digests for ${docs.length} link(s), ${DIGEST_BATCH} at a time…`);
+  let written = 0;
+  let consecutiveFailures = 0;
+
+  for (let i = 0; i < docs.length; i += DIGEST_BATCH) {
+    const batch = docs.slice(i, i + DIGEST_BATCH);
+
+    let results;
+    try {
+      results = await categorize(
+        batch.map((d) => ({
+          id: String(d._id),
+          url: d.url,
+          title: d.title,
+          description: d.description,
+          excerpt: d.excerpt,
+        })),
+      );
+      consecutiveFailures = 0;
+    } catch (err) {
+      // One slow batch shouldn't end the run, but a rate limit or a dead CLI
+      // will hit every batch — so give up rather than grinding through them.
+      consecutiveFailures++;
+      log(`  ! batch failed: ${err.message.split('\n')[0]}`);
+      if (consecutiveFailures >= 2) {
+        log('\nStopping — two batches in a row failed. Re-run later to resume.');
+        break;
+      }
+      continue;
+    }
+
+    for (const doc of batch) {
+      const result = results.get(String(doc._id));
+      if (!result) {
+        log(`  · no result  ${doc.domain}`);
+        continue;
+      }
+
+      await links.updateOne(
+        { _id: doc._id },
+        { $set: { summary: result.summary, digest: result.digest } },
+      );
+
+      if (result.digest) written++;
+      log(`  ${result.digest ? '✓' : '·'} ${doc.domain}`);
+    }
+  }
+
+  // Re-running picks up wherever this left off — the query selects only links
+  // still missing a digest.
+  log(`\nDigests written for ${written}/${docs.length}. Re-run to resume any left.`);
+}
+
 async function main() {
   const watch = process.argv.includes('--watch');
   const refetch = process.argv.includes('--refetch');
+  const digest = process.argv.includes('--digest');
 
   if (!process.env.MONGODB_URI) {
     console.error('MONGODB_URI is not set. Copy .env.example to .env.local and fill it in.');
@@ -264,6 +353,11 @@ async function main() {
   try {
     if (refetch) {
       await refetchMissing();
+      return;
+    }
+
+    if (digest) {
+      await backfillDigests();
       return;
     }
 
