@@ -142,6 +142,43 @@ describe('extractText', () => {
   test('survives a page with no body tag', () => {
     expect(extractText('<div>Fragment only.</div>')).toBe('Fragment only.');
   });
+
+  describe('readable mode (the reference-bank copy)', () => {
+    // Regression: decodeEntities collapses every run of whitespace, newlines
+    // included, to a single space. Calling it on the readable path silently
+    // flattens an entire article back into one line — the exact bug this
+    // suite exists to catch.
+    test('keeps a blank line between paragraphs instead of flattening them', () => {
+      const html = '<body><p>First paragraph.</p><p>Second paragraph.</p></body>';
+      const out = extractText(html, 3000, { readable: true });
+
+      expect(out).toBe('First paragraph.\nSecond paragraph.');
+      expect(out).not.toBe(extractText(html)); // default mode stays flattened
+    });
+
+    test('default mode is unchanged: still one flattened line', () => {
+      const html = '<body><h1>Title</h1><p>First para.</p><p>Second para.</p></body>';
+      expect(extractText(html)).toBe('Title First para. Second para.');
+    });
+
+    test('collapses runs of blank lines rather than preserving every one', () => {
+      const html = '<body><p>One.</p><div></div><div></div><div></div><p>Two.</p></body>';
+      const out = extractText(html, 3000, { readable: true });
+      expect(out).not.toMatch(/\n{3,}/);
+    });
+
+    test('still decodes entities', () => {
+      const out = extractText('<body><p>Tips &amp; Tricks</p></body>', 3000, { readable: true });
+      expect(out).toBe('Tips & Tricks');
+    });
+
+    test('respects its own maxLength independent of the search cap', () => {
+      const html = `<body><p>${'word '.repeat(20000)}</p></body>`;
+      const out = extractText(html, 20000, { readable: true });
+      expect(out.length).toBeGreaterThan(3000);
+      expect(out.length).toBeLessThanOrEqual(20000);
+    });
+  });
 });
 
 describe('headSection', () => {

@@ -5,6 +5,7 @@ import Sidebar from '@/components/Sidebar';
 import LinkRow from '@/components/LinkRow';
 import ScrapePanel from '@/components/ScrapePanel';
 import StatCards from '@/components/StatCards';
+import AstrologyBank from '@/components/AstrologyBank';
 import { GridIcon, LinkIcon, ListIcon, SearchIcon } from '@/components/Icons';
 
 const POLL_MS = 5000;
@@ -208,7 +209,8 @@ export default function Home() {
 
   const filtered = Boolean(query || category || zodiac || favorite || readLater);
   const slice = favorite ? 'Favorites' : readLater ? 'Read later' : zodiac || category;
-  const heading = tab === 'scrape' ? 'Scrape' : slice || 'Dashboard';
+  const heading =
+    tab === 'scrape' ? 'Scrape' : tab === 'bank' ? 'Astrology Bank' : slice || 'Dashboard';
 
   return (
     <div className="shell">
@@ -258,6 +260,14 @@ export default function Home() {
               >
                 Scrape
               </button>
+              <button
+                role="tab"
+                aria-selected={tab === 'bank'}
+                className={tab === 'bank' ? 'active' : ''}
+                onClick={() => setTab('bank')}
+              >
+                Bank
+              </button>
             </div>
 
             {/* Where the mockup showed an account menu. There are no accounts
@@ -278,6 +288,8 @@ export default function Home() {
           // Saving from the scraper feeds the same queue, so refresh the
           // library counts behind the tab as soon as anything lands.
           <ScrapePanel onSaved={load} />
+        ) : tab === 'bank' ? (
+          <AstrologyBank />
         ) : (
           <>
         <StatCards stats={stats} onFilter={onFilter} />

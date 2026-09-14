@@ -50,12 +50,20 @@ describe('buildQuery', () => {
     expect(filter.$or).toBeDefined();
   });
 
-  test('search covers title, summary, url, description, note and page text', () => {
+  test('search covers title, summary, url, description, note, excerpt and full text', () => {
     const filter = buildQuery({ q: 'claude' });
     const fields = filter.$or.map((clause) => Object.keys(clause)[0]);
 
     expect(fields).toEqual(
-      expect.arrayContaining(['title', 'summary', 'url', 'description', 'note', 'excerpt']),
+      expect.arrayContaining([
+        'title',
+        'summary',
+        'url',
+        'description',
+        'note',
+        'excerpt',
+        'fullText',
+      ]),
     );
     expect(filter.$or[0].title).toBeInstanceOf(RegExp);
   });

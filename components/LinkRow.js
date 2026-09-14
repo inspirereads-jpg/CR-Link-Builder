@@ -33,6 +33,7 @@ export default function LinkRow({
 
   const [editing, setEditing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showDigest, setShowDigest] = useState(false);
   const [draft, setDraft] = useState(link.note || '');
   const inputRef = useRef(null);
   const menuRef = useRef(null);
@@ -99,6 +100,24 @@ export default function LinkRow({
         </a>
 
         {link.summary && <p className="card-summary">{link.summary}</p>}
+
+        {/* The longer read stays folded away — the list is for scanning, and
+            two or three sentences per row would drown it. */}
+        {link.digest && (
+          <>
+            <button
+              className="digest-toggle"
+              onClick={() => setShowDigest((v) => !v)}
+              aria-expanded={showDigest}
+            >
+              {showDigest ? 'Hide summary' : 'What’s in it'}
+              <span className={`chev${showDigest ? ' up' : ''}`} aria-hidden="true">
+                ▾
+              </span>
+            </button>
+            {showDigest && <p className="card-digest">{link.digest}</p>}
+          </>
+        )}
 
         {editing ? (
           <textarea

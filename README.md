@@ -1,4 +1,4 @@
-# LinkDump
+# CR7 — Chetans Dashbord
 
 Paste links, get them sorted. The web app runs on Vercel and only ever *stores*
 links; a worker on your machine categorizes them using the Claude Code CLI — so
@@ -15,8 +15,11 @@ Browser ──> Next.js on Vercel ──> MongoDB Atlas
 ## What it does
 
 - Paste one link or fifty (one per line). They save instantly as `pending`.
-- Run the worker. It fetches each page's title/description and asks Claude for
-  a category, a one-line summary, and any zodiac signs the link is about.
+- Run the worker. It fetches each page, stores the readable text, and asks
+  Claude for a category, a one-line summary, a 2-3 sentence digest of what the
+  page actually says, and any zodiac signs the link is about.
+- The digest is grounded in the page's own words rather than its title, and
+  hides behind a toggle on each card so the list stays scannable.
 - Browse by category or by sign in the sidebar. Filters stack, so
   `Video` + `Scorpio` gives Scorpio videos.
 - Search matches partial words across titles, summaries and URLs.
@@ -75,9 +78,48 @@ Or leave it polling every 30 seconds:
 node worker.js --watch
 ```
 
+Two backfills, for links saved before a feature existed:
+
+```bash
+node worker.js --refetch   # store page text, so search reaches page content
+node worker.js --digest    # write the longer "what's in it" summary
+```
+
+Both are resumable — they select only the links still missing the field, so a
+timeout or a rate limit costs you nothing but a re-run. `--digest` skips links
+with no stored page text, since there is nothing there to summarize.
+
 The page polls while anything is pending, so rows fill in live as the worker
 resolves them. If nothing is running, it tells you to start the worker instead
 of spinning forever.
+
+## Saving from an iPhone or Mac
+
+iOS has no Web Share Target support — a PWA cannot register itself in the share
+sheet ([WebKit bug 194593](https://bugs.webkit.org/show_bug.cgi?id=194593)), so
+Apple's answer is a Shortcut instead. It works from any app and syncs to the
+Mac over iCloud.
+
+Set `INGEST_TOKEN` (locally and in Vercel), then build the shortcut:
+
+1. Shortcuts → **+** → ⓘ → turn on **Show in Share Sheet**
+2. Accepted input: **URLs** only
+3. Add **Get Contents of URL**
+   - URL: `https://your-app.vercel.app/api/links`
+   - Method: **POST**
+   - Headers: `Authorization` = `Bearer YOUR_INGEST_TOKEN`,
+     `Content-Type` = `application/json`
+   - Request Body: **JSON**, key `text` = **Shortcut Input**
+4. Optionally add **Show Notification** so a save is visibly confirmed
+5. Name it "Save to CR7"
+
+Share anything from any app and it lands in the queue. Links saved this way
+still wait for `node worker.js` to categorize them.
+
+The token is scoped to `POST /api/links` and nothing else — it cannot read,
+edit or delete. Lose the phone and the worst case is junk links you can delete.
+Rotate it by changing the env var. Note there is no rate limiting: this is a
+single-user app, and a leaked token could be used to flood the collection.
 
 ## Deploying to Vercel
 

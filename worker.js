@@ -24,7 +24,10 @@ const { getClient, getLinks, ensureIndexes } = require('./lib/mongodb');
 const { scrape } = require('./lib/scrape');
 const { categorize } = require('./lib/categorize');
 
-const BATCH_SIZE = 10; // links per Claude call — CLI startup dominates, so batch.
+// Links per Claude call. CLI startup dominates so batching pays, but every
+// item now carries up to 1.4k characters of page text — ten at a time is what
+// blew the timeout during the digest backfill.
+const BATCH_SIZE = 5;
 // Digest backfill sends the stored page text along, so each link costs roughly
 // ten times the tokens. Smaller batches keep a call inside the timeout and
 // mean a failure loses less work.
@@ -98,7 +101,10 @@ async function scrapeAll(links, docs) {
 
     if (meta.blocked) log(`  · ${doc.domain} blocked the fetch — using URL only`);
 
-    return { ...doc, title: meta.title, description: meta.description };
+    // Carry the excerpt we just fetched, not the empty one on the stale doc —
+    // without it a freshly scraped link reaches the model with no page text
+    // and can never get a digest on its first pass.
+    return { ...doc, title: meta.title, description: meta.description, excerpt: meta.excerpt };
   });
 }
 
@@ -196,146 +202,36 @@ async function runOnce() {
     return 0;
   }
 
-  log(`\n${docs.length} link(s) pending.`);
-  log('Fetching page metadata…');
-  const enriched = await scrapeAll(links, docs);
+  // Every id claimed by this run. On failure the whole set has to go back —
+  // releasing only the batch in flight strands the rest in `working`, where
+  // nothing sees them until the five-minute stale sweep.
+  const claimed = docs.map((d) => d._id);
 
-  log('Categorizing…');
-  for (let i = 0; i < enriched.length; i += BATCH_SIZE) {
-    const batch = enriched.slice(i, i + BATCH_SIZE);
-    try {
-      await processBatch(links, batch);
-    } catch (err) {
-      // Release the claim so these are retried, without spending an attempt.
-      await links.updateMany(
-        { _id: { $in: batch.map((d) => d._id) }, status: 'working' },
-        { $set: { status: 'pending' }, $unset: { claimedAt: '' } },
-      );
-      throw err;
-    }
-  }
-
-  return docs.length;
-}
-
-/**
- * Backfill page text for links saved before excerpts existed. Purely additive:
- * touches title, description and excerpt only, so categories, manual overrides
- * and notes all survive untouched.
- */
-async function refetchMissing() {
-  const links = await getLinks();
-  const docs = await links
-    .find({ $or: [{ excerpt: { $exists: false } }, { excerpt: '' }] })
-    .toArray();
-
-  if (docs.length === 0) {
-    log('Every link already has page text stored.');
-    return;
-  }
-
-  log(`Re-fetching ${docs.length} link(s) for full-text search…`);
-  let stored = 0;
-
-  await mapLimit(docs, SCRAPE_CONCURRENCY, async (doc) => {
-    const meta = await scrape(doc.url);
-
-    await links.updateOne(
-      { _id: doc._id },
-      {
-        $set: {
-          excerpt: meta.excerpt,
-          // Only fill these if they were missing; a good title already earned
-          // by an earlier run shouldn't be replaced by an empty one.
-          ...(doc.title ? {} : { title: meta.title }),
-          ...(doc.description ? {} : { description: meta.description }),
-        },
-      },
+  const release = () =>
+    links.updateMany(
+      { _id: { $in: claimed }, status: 'working' },
+      { $set: { status: 'pending' }, $unset: { claimedAt: '' } },
     );
 
-    const chars = meta.excerpt.length;
-    if (chars) stored++;
-    log(`  ${chars ? '✓' : '·'} ${String(chars).padStart(5)} chars  ${doc.domain}`);
-  });
+  try {
+    log(`\n${docs.length} link(s) pending.`);
+    log('Fetching page metadata…');
+    const enriched = await scrapeAll(links, docs);
 
-  log(`\nStored text for ${stored}/${docs.length}. The rest block scraping or render via JS.`);
-}
-
-/**
- * Backfill digests for links categorized before the field existed.
- *
- * Sends them back through the normal batch path, then writes only summary and
- * digest — category and zodiac are left alone, so a manual override you made
- * months ago is never silently replaced by a fresh guess.
- */
-async function backfillDigests() {
-  const links = await getLinks();
-  const docs = await links
-    .find({
-      status: 'done',
-      // Without stored page text there is nothing to digest, and asking again
-      // every run would burn the quota re-deciding the same impossibility.
-      excerpt: { $nin: ['', null] },
-      $or: [{ digest: { $exists: false } }, { digest: '' }],
-    })
-    .toArray();
-
-  if (docs.length === 0) {
-    log('Every link with page text already has a digest.');
-    return;
+    log('Categorizing…');
+    for (let i = 0; i < enriched.length; i += BATCH_SIZE) {
+      await processBatch(links, enriched.slice(i, i + BATCH_SIZE));
+    }
+  } catch (err) {
+    // Puts back everything still unprocessed, without spending an attempt —
+    // an auth failure or a rate limit is not the links' fault.
+    await release();
+    throw err;
   }
 
-  log(`Writing digests for ${docs.length} link(s), ${DIGEST_BATCH} at a time…`);
-  let written = 0;
-  let consecutiveFailures = 0;
-
-  for (let i = 0; i < docs.length; i += DIGEST_BATCH) {
-    const batch = docs.slice(i, i + DIGEST_BATCH);
-
-    let results;
-    try {
-      results = await categorize(
-        batch.map((d) => ({
-          id: String(d._id),
-          url: d.url,
-          title: d.title,
-          description: d.description,
-          excerpt: d.excerpt,
-        })),
-      );
-      consecutiveFailures = 0;
-    } catch (err) {
-      // One slow batch shouldn't end the run, but a rate limit or a dead CLI
-      // will hit every batch — so give up rather than grinding through them.
-      consecutiveFailures++;
-      log(`  ! batch failed: ${err.message.split('\n')[0]}`);
-      if (consecutiveFailures >= 2) {
-        log('\nStopping — two batches in a row failed. Re-run later to resume.');
-        break;
-      }
-      continue;
-    }
-
-    for (const doc of batch) {
-      const result = results.get(String(doc._id));
-      if (!result) {
-        log(`  · no result  ${doc.domain}`);
-        continue;
-      }
-
-      await links.updateOne(
-        { _id: doc._id },
-        { $set: { summary: result.summary, digest: result.digest } },
-      );
-
-      if (result.digest) written++;
-      log(`  ${result.digest ? '✓' : '·'} ${doc.domain}`);
-    }
-  }
-
-  // Re-running picks up wherever this left off — the query selects only links
-  // still missing a digest.
-  log(`\nDigests written for ${written}/${docs.length}. Re-run to resume any left.`);
+  // Belt and braces: anything the loop somehow left claimed goes back too.
+  await release();
+  return docs.length;
 }
 
 async function main() {

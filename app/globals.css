@@ -503,6 +503,231 @@ button {
   background: var(--green-wash);
 }
 
+/* ---------- astrology bank ---------- */
+
+.bank-mode {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  margin-bottom: 16px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+.bank-mode button {
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  padding: 7px 18px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bank-mode button:hover {
+  color: var(--green);
+}
+
+.bank-mode button.active {
+  background: var(--green);
+  color: #fff;
+}
+
+.bank-search-hint {
+  margin: 10px 2px 16px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* The paragraph itself: a plain read, matching .bank-text's honest-copy
+   register rather than the italic editorial voice used for AI summaries. */
+.bank-snippet {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.hl {
+  background: var(--gold-wash);
+  color: var(--gold-ink);
+  border-radius: 3px;
+  padding: 0 2px;
+  font-weight: 600;
+}
+
+.bank-title.small {
+  display: inline;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.bank-row.search-hit {
+  cursor: default;
+}
+
+.bank-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.bank-search {
+  flex: 1;
+  margin: 0;
+}
+
+.bank-signs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.sign-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.sign-pill:hover {
+  border-color: var(--rule-strong);
+}
+
+.sign-pill.active {
+  background: var(--gold-wash);
+  border-color: var(--gold-edge);
+  color: var(--gold-ink);
+  font-weight: 600;
+}
+
+.bank-error {
+  margin-bottom: 12px;
+  padding: 9px 13px;
+  border-radius: var(--r-sm);
+  background: #f8e6e2;
+  border: 1px solid #e2b8ae;
+  color: var(--brick);
+  font-size: 13px;
+}
+
+.bank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bank-row {
+  padding: 13px 15px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.15s ease;
+}
+
+.bank-row.open {
+  border-color: var(--rule-strong);
+}
+
+.bank-row-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.bank-row-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.bank-title {
+  display: block;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bank-title:hover {
+  color: var(--green-bright);
+}
+
+.bank-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.bank-row-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* The reference copy itself — upright and unstyled on purpose. This is
+   material meant to be read and copied, not an editorial annotation, so it
+   gets the plain body face rather than the italic serif used for summaries. */
+.bank-text-wrap {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.bank-text-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+.bank-text {
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  background: var(--page);
+  border: 1px solid var(--rule);
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bank-text::-webkit-scrollbar {
+  width: 8px;
+}
+
+.bank-text::-webkit-scrollbar-thumb {
+  background: var(--rule-strong);
+  border-radius: 8px;
+}
+
 /* ---------- stat cards ---------- */
 
 .stat-cards {
@@ -1532,12 +1757,30 @@ button {
     grid-template-columns: 1fr;
   }
 
+  /* Three tabs plus Sign out no longer fit beside the heading on one row —
+     force the whole control row onto its own line rather than relying on
+     wrap heuristics that still overflow when the heading text is short. */
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
   .topbar-right {
+    width: 100%;
+    justify-content: space-between;
     gap: 8px;
+  }
+
+  /* A fourth tab would still overflow a narrow phone even on its own row —
+     scroll rather than wrap or shrink illegibly. */
+  .tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .tabs button {
     padding: 7px 12px;
+    white-space: nowrap;
   }
 
   .scrape-head {
@@ -1557,6 +1800,29 @@ button {
   .scrape-source strong {
     max-width: 100%;
     white-space: normal;
+  }
+
+  .bank-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .bank-row-main {
+    flex-direction: column;
+  }
+
+  .bank-row-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .bank-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .bank-text {
+    max-height: 300px;
   }
 }
 
