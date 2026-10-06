@@ -6,6 +6,9 @@ import LinkRow from '@/components/LinkRow';
 import ScrapePanel from '@/components/ScrapePanel';
 import StatCards from '@/components/StatCards';
 import AstrologyBank from '@/components/AstrologyBank';
+import ScanPanel from '@/components/ScanPanel';
+import DocsTable from '@/components/DocsTable';
+import SettingsPanel from '@/components/SettingsPanel';
 import { GridIcon, LinkIcon, ListIcon, SearchIcon } from '@/components/Icons';
 
 const POLL_MS = 5000;
@@ -37,6 +40,8 @@ export default function Home() {
   const [failure, setFailure] = useState('');
   const [view, setView] = useState('list');
   const [tab, setTab] = useState('library');
+  // Bumped when a scan is saved, so the Docs table reloads without a page refresh.
+  const [docsKey, setDocsKey] = useState(0);
   // Mobile only — the index is 23 rows, far too much to sit above the list on
   // a phone, so it collapses behind a toggle. Ignored at desktop widths.
   const [navOpen, setNavOpen] = useState(false);
@@ -209,8 +214,8 @@ export default function Home() {
 
   const filtered = Boolean(query || category || zodiac || favorite || readLater);
   const slice = favorite ? 'Favorites' : readLater ? 'Read later' : zodiac || category;
-  const heading =
-    tab === 'scrape' ? 'Scrape' : tab === 'bank' ? 'Astrology Bank' : slice || 'Dashboard';
+  const headings = { scrape: 'Scrape', bank: 'Astrology Bank', scan: 'Scan', docs: 'Docs', settings: 'Settings' };
+  const heading = headings[tab] || slice || 'Dashboard';
 
   return (
     <div className="shell">
@@ -268,19 +273,44 @@ export default function Home() {
               >
                 Bank
               </button>
+              <button
+                role="tab"
+                aria-selected={tab === 'scan'}
+                className={tab === 'scan' ? 'active' : ''}
+                onClick={() => setTab('scan')}
+              >
+                Scan
+              </button>
+              <button
+                role="tab"
+                aria-selected={tab === 'docs'}
+                className={tab === 'docs' ? 'active' : ''}
+                onClick={() => setTab('docs')}
+              >
+                Docs
+              </button>
             </div>
 
             {/* Where the mockup showed an account menu. There are no accounts
                 here — one password — so this is just the honest exit. */}
-            <button
-              className="btn-ghost"
-              onClick={async () => {
-                await fetch('/api/logout', { method: 'POST' });
-                window.location.href = '/login';
-              }}
-            >
-              Sign out
-            </button>
+            <div className="topbar-actions">
+              <button
+                className={`btn-ghost${tab === 'settings' ? ' active' : ''}`}
+                onClick={() => setTab(tab === 'settings' ? 'library' : 'settings')}
+                aria-pressed={tab === 'settings'}
+              >
+                Settings
+              </button>
+              <button
+                className="btn-ghost"
+                onClick={async () => {
+                  await fetch('/api/logout', { method: 'POST' });
+                  window.location.href = '/login';
+                }}
+              >
+                Sign out
+              </button>
+            </div>
           </div>
         </header>
 
@@ -290,6 +320,15 @@ export default function Home() {
           <ScrapePanel onSaved={load} />
         ) : tab === 'bank' ? (
           <AstrologyBank />
+        ) : tab === 'scan' ? (
+          <ScanPanel
+            onSaved={() => setDocsKey((k) => k + 1)}
+            onOpenDocs={() => setTab('docs')}
+          />
+        ) : tab === 'settings' ? (
+          <SettingsPanel />
+        ) : tab === 'docs' ? (
+          <DocsTable refreshKey={docsKey} onScan={() => setTab('scan')} />
         ) : (
           <>
         <StatCards stats={stats} onFilter={onFilter} />

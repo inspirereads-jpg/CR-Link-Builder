@@ -20,7 +20,8 @@
 // from anywhere (a scheduled task, another directory).
 require('dotenv').config({ path: require('path').join(__dirname, '.env.local') });
 
-const { getClient, getLinks, ensureIndexes } = require('./lib/mongodb');
+const { getClient, getLinks, getSettingsCol, ensureIndexes } = require('./lib/mongodb');
+const { loadWorkerConfig } = require('./lib/settings');
 const { scrape } = require('./lib/scrape');
 const { categorize } = require('./lib/categorize');
 
@@ -38,6 +39,28 @@ const RUN_LIMIT = 200; // links per run, so a huge backlog stays interruptible.
 const WATCH_INTERVAL_MS = 30_000;
 
 const log = (...args) => console.log(...args);
+
+// Resolved from Settings (falling back to the environment) at the start of
+// every run, so a key or model changed on the Settings screen takes effect on
+// the next run — including each pass of --watch — with no restart.
+let CONFIG = { driver: 'cli' };
+
+async function refreshConfig() {
+  CONFIG = await loadWorkerConfig(await getSettingsCol());
+
+  if (CONFIG.driver === 'openrouter') {
+    CONFIG.onAttempt = ({ model, ok, reason }) => {
+      if (!ok) log(`  · ${model} didn't answer (${reason}) — trying the next free model`);
+    };
+
+    if (!CONFIG.openrouter.key) {
+      throw new Error('The categorizer is set to OpenRouter but no key is saved. Add one in Settings.');
+    }
+    log(`Categorizer: OpenRouter, free models only — first choice ${CONFIG.openrouter.models[0]}`);
+  } else {
+    log(`Categorizer: ${CONFIG.driver === 'api' ? 'Anthropic API' : 'Claude CLI'}`);
+  }
+}
 
 async function mapLimit(items, limit, fn) {
   const results = new Array(items.length);
@@ -165,7 +188,7 @@ async function processBatch(links, docs) {
   // A CLI-level failure (not logged in, timed out) would hit every batch, so it
   // deliberately propagates and stops the run instead of burning an attempt on
   // every row in the queue.
-  const results = await categorize(items);
+  const results = await categorize(items, CONFIG);
 
   const missed = [];
   for (const doc of docs) {
@@ -194,6 +217,7 @@ async function processBatch(links, docs) {
 }
 
 async function runOnce() {
+  await refreshConfig();
   const links = await getLinks();
   const docs = await claimBatch(links);
 
@@ -232,6 +256,131 @@ async function runOnce() {
   // Belt and braces: anything the loop somehow left claimed goes back too.
   await release();
   return docs.length;
+}
+
+/**
+ * Backfill page text for links saved before excerpts existed. Purely additive:
+ * touches title, description and excerpt only, so categories, manual overrides
+ * and notes all survive untouched.
+ */
+async function refetchMissing() {
+  const links = await getLinks();
+  const docs = await links
+    .find({ $or: [{ excerpt: { $exists: false } }, { excerpt: '' }] })
+    .toArray();
+
+  if (docs.length === 0) {
+    log('Every link already has page text stored.');
+    return;
+  }
+
+  log(`Re-fetching ${docs.length} link(s) for full-text search…`);
+  let stored = 0;
+
+  await mapLimit(docs, SCRAPE_CONCURRENCY, async (doc) => {
+    const meta = await scrape(doc.url);
+
+    await links.updateOne(
+      { _id: doc._id },
+      {
+        $set: {
+          excerpt: meta.excerpt,
+          // Only fill these if they were missing; a good title already earned
+          // by an earlier run shouldn't be replaced by an empty one.
+          ...(doc.title ? {} : { title: meta.title }),
+          ...(doc.description ? {} : { description: meta.description }),
+        },
+      },
+    );
+
+    const chars = meta.excerpt.length;
+    if (chars) stored++;
+    log(`  ${chars ? '✓' : '·'} ${String(chars).padStart(5)} chars  ${doc.domain}`);
+  });
+
+  log(`
+Stored text for ${stored}/${docs.length}. The rest block scraping or render via JS.`);
+}
+
+/**
+ * Backfill digests for links categorized before the field existed.
+ *
+ * Sends them back through the normal categorizer, then writes only summary and
+ * digest — category and zodiac are left alone, so a manual override you made
+ * months ago is never silently replaced by a fresh guess.
+ */
+async function backfillDigests() {
+  await refreshConfig();
+
+  const links = await getLinks();
+  const docs = await links
+    .find({
+      status: 'done',
+      // Without stored page text there is nothing to digest, and asking again
+      // every run would burn quota re-deciding the same impossibility.
+      excerpt: { $nin: ['', null] },
+      $or: [{ digest: { $exists: false } }, { digest: '' }],
+    })
+    .toArray();
+
+  if (docs.length === 0) {
+    log('Every link with page text already has a digest.');
+    return;
+  }
+
+  log(`Writing digests for ${docs.length} link(s), ${DIGEST_BATCH} at a time…`);
+  let written = 0;
+  let consecutiveFailures = 0;
+
+  for (let i = 0; i < docs.length; i += DIGEST_BATCH) {
+    const batch = docs.slice(i, i + DIGEST_BATCH);
+
+    let results;
+    try {
+      results = await categorize(
+        batch.map((d) => ({
+          id: String(d._id),
+          url: d.url,
+          title: d.title,
+          description: d.description,
+          excerpt: d.excerpt,
+        })),
+        CONFIG,
+      );
+      consecutiveFailures = 0;
+    } catch (err) {
+      // One slow batch shouldn't end the run, but a rate limit or a dead CLI
+      // will hit every batch — so give up rather than grinding through them.
+      consecutiveFailures++;
+      log(`  ! batch failed: ${err.message.split('\n')[0]}`);
+      if (consecutiveFailures >= 2) {
+        log('\nStopping — two batches in a row failed. Re-run later to resume.');
+        break;
+      }
+      continue;
+    }
+
+    for (const doc of batch) {
+      const result = results.get(String(doc._id));
+      if (!result) {
+        log(`  · no result  ${doc.domain}`);
+        continue;
+      }
+
+      await links.updateOne(
+        { _id: doc._id },
+        { $set: { summary: result.summary, digest: result.digest } },
+      );
+
+      if (result.digest) written++;
+      log(`  ${result.digest ? '✓' : '·'} ${doc.domain}`);
+    }
+  }
+
+  // Re-running picks up wherever this left off — the query selects only links
+  // still missing a digest.
+  log(`
+Digests written for ${written}/${docs.length}. Re-run to resume any left.`);
 }
 
 async function main() {

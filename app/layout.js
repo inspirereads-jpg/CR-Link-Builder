@@ -1,5 +1,6 @@
 import { Fraunces, Karla } from 'next/font/google';
 import './globals.css';
+import './scan-docs.css';
 
 // Fraunces for display — a soft, slightly wonky serif that carries the almanac
 // tone. Karla for UI text: open apertures and a bit of character, and it stays
