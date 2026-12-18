@@ -8,6 +8,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD'];
 const STATUSES = [
   ['', 'All'],
+  ['review', 'Needs review'],
   ['unpaid', 'Unpaid'],
   ['due-soon', 'Due soon'],
   ['overdue', 'Overdue'],
@@ -110,7 +111,9 @@ function DocEditor({ doc, onSaved, onCancel }) {
       const res = await fetch(`/api/docs/${doc._id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        // Opening a scanned document and saving it is the review: whatever you
+        // left in the form is now what you accepted.
+        body: JSON.stringify({ ...form, needsReview: false }),
       });
       const data = await res.json();
       if (!res.ok) setError(data.error || 'Could not save.');
@@ -296,6 +299,29 @@ export default function DocsTable({ refreshKey, onScan }) {
     load();
   }
 
+  async function approve(doc) {
+    // Same optimistic update as marking paid: the badge goes at once. Inside
+    // the "needs review" filter the row itself has to go, or an approved
+    // document sits in the list of things still awaiting approval.
+    setDocs((prev) =>
+      status === 'review'
+        ? prev.filter((d) => d._id !== doc._id)
+        : prev.map((d) => (d._id === doc._id ? { ...d, needsReview: false } : d)),
+    );
+
+    try {
+      const res = await fetch(`/api/docs/${doc._id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ needsReview: false }),
+      });
+      if (!res.ok) setError('Could not update that document.');
+    } catch {
+      setError('Could not reach the server.');
+    }
+    load();
+  }
+
   async function remove(doc) {
     if (!window.confirm(`Delete ${doc.vendor}${doc.amount ? ` (${money(doc.amount, doc.currency)})` : ''}? This can't be undone.`)) {
       return;
@@ -322,6 +348,17 @@ export default function DocsTable({ refreshKey, onScan }) {
     <div className="docs">
       {stats && (
         <div className="doc-stats">
+          {/* Only appears when something is waiting — a zero would just be
+              clutter. Tapping it filters to exactly those documents. */}
+          {stats.needsReview > 0 && (
+            <button
+              className="doc-stat clickable review"
+              onClick={() => setStatus(status === 'review' ? '' : 'review')}
+            >
+              <span className="stat-label">To review</span>
+              <span className="doc-stat-value">{stats.needsReview}</span>
+            </button>
+          )}
           <div className="doc-stat">
             <span className="stat-label">Spent this month</span>
             <span className="doc-stat-value">{moneyMap(stats.spentThisMonth)}</span>
@@ -432,6 +469,8 @@ export default function DocsTable({ refreshKey, onScan }) {
                         <button className="link-like" onClick={() => setOpenId(open ? null : doc._id)}>
                           {doc.vendor}
                         </button>
+                        {doc.needsReview && <span className="review-tag">Review</span>}
+                        {doc.possibleDuplicateOf && <span className="review-tag dup">Possible duplicate</span>}
                       </td>
                       <td data-label="Category">
                         <span className="tag">{doc.category}</span>
@@ -445,6 +484,15 @@ export default function DocsTable({ refreshKey, onScan }) {
                         <span className={`status ${st.tone}`}>{st.label}</span>
                       </td>
                       <td className="doc-actions">
+                        {doc.needsReview && (
+                          <button
+                            className="approve"
+                            onClick={() => approve(doc)}
+                            title="Mark as checked"
+                          >
+                            Looks right
+                          </button>
+                        )}
                         {doc.dueDate && !doc.paid && (
                           <a className="ghost-icon" href={`/api/docs/${doc._id}/ics`} title="Add to Calendar">
                             📅

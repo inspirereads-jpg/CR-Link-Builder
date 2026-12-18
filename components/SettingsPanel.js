@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import ThemePicker from '@/components/ThemePicker';
 
 const DRIVERS = [
   ['openrouter', 'OpenRouter — free models'],
@@ -120,6 +121,8 @@ export default function SettingsPanel() {
   return (
     <div className="settings">
       {message && <div className={`settings-msg ${message.tone}`}>{message.text}</div>}
+
+      <ThemePicker />
 
       <section className="settings-card">
         <h3>How links get categorized</h3>

@@ -895,3 +895,135 @@ a.ghost-icon {
     font-size: 16px;
   }
 }
+
+/* ---------- documents waiting for review ---------- */
+
+.review-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--gold-wash);
+  border: 1px solid var(--gold-edge);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.review-tag.dup {
+  background: #f8e6e2;
+  border-color: #e2b8ae;
+  color: var(--brick);
+}
+
+.doc-stat.review {
+  border-color: var(--gold-edge);
+  background: var(--gold-wash);
+}
+
+.doc-stat.review .doc-stat-value {
+  color: var(--gold-ink);
+}
+
+.approve {
+  height: 32px;
+  margin-right: 4px;
+  padding: 0 12px;
+  border: 1px solid var(--green);
+  border-radius: var(--r-sm);
+  background: var(--green-wash);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--green);
+  cursor: pointer;
+}
+
+.approve:hover {
+  background: var(--green);
+  color: #fff;
+}
+
+@media (max-width: 860px) {
+  .review-tag {
+    margin: 0 0 0 6px;
+  }
+
+  .approve {
+    height: 44px;
+    padding: 0 16px;
+  }
+}
+
+/* ---------- look picker ---------- */
+
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--r-sm);
+  background: transparent;
+  text-align: left;
+}
+
+.theme-option[aria-pressed='true'] {
+  border-color: var(--green);
+  background: var(--green-wash);
+}
+
+.theme-option strong,
+.theme-option small {
+  display: block;
+}
+
+.theme-option small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.theme-swatch {
+  display: flex;
+  flex-shrink: 0;
+  border: 2px solid #0d2a1e;
+}
+
+.theme-swatch i {
+  width: 14px;
+  height: 34px;
+}
+
+/* Fixed colours: each swatch shows its own theme, whichever one is active. */
+.theme-swatch.poster i:nth-child(1) { background: #0d2a1e; }
+.theme-swatch.poster i:nth-child(2) { background: #f2f0df; }
+.theme-swatch.poster i:nth-child(3) { background: #f0b429; }
+.theme-swatch.classic i:nth-child(1) { background: #123227; }
+.theme-swatch.classic i:nth-child(2) { background: #fbfaf7; }
+.theme-swatch.classic i:nth-child(3) { background: #1c5540; }
+.theme-swatch.classic { border-radius: 8px; overflow: hidden; border-width: 1px; }
+
+/* ---------- docs: small fixes ---------- */
+
+/* .ghost-icon is a block-level grid, which stacked the row's three actions. */
+.doc-actions .ghost-icon {
+  display: inline-grid;
+  vertical-align: middle;
+}
+
+@media (max-width: 860px) {
+  .doc-row td .tag,
+  .doc-row td .status {
+    align-self: flex-start;
+  }
+}
