@@ -209,7 +209,60 @@ describe('computeStats', () => {
       unpaid: {},
       overdue: 0,
       dueSoon: 0,
+      needsReview: 0,
     });
+  });
+
+  test('counts documents waiting for review, whether or not they are paid', () => {
+    const s = computeStats(
+      [
+        { amount: 10, currency: 'INR', needsReview: true },
+        { amount: 20, currency: 'INR', needsReview: true, paid: true },
+        { amount: 30, currency: 'INR', needsReview: false },
+        { amount: 40, currency: 'INR' },
+      ],
+      today,
+    );
+    expect(s.needsReview).toBe(2);
+  });
+});
+
+describe('review flow', () => {
+  test('"review" filters to documents flagged for review', () => {
+    expect(buildDocQuery({ status: 'review' })).toEqual({ needsReview: true });
+  });
+
+  test('the editor can clear the flag, and a partial update sends nothing else', () => {
+    const r = sanitizeDoc({ needsReview: false }, { partial: true });
+    expect(r.value).toEqual({ needsReview: false });
+  });
+
+  test('the flag is coerced to a boolean, never stored as arbitrary data', () => {
+    expect(sanitizeDoc({ needsReview: 'yes' }, { partial: true }).value.needsReview).toBe(true);
+    expect(sanitizeDoc({ needsReview: 0 }, { partial: true }).value.needsReview).toBe(false);
+  });
+
+  // The fields only the server may set must not be forgeable via POST /api/docs.
+  test('source, text fingerprint and duplicate link cannot be set through validation', () => {
+    const r = sanitizeDoc({
+      vendor: 'Shop',
+      source: 'shortcut',
+      textHash: 'abc',
+      possibleDuplicateOf: 'x',
+    });
+    expect(r.value).not.toHaveProperty('source');
+    expect(r.value).not.toHaveProperty('textHash');
+    expect(r.value).not.toHaveProperty('possibleDuplicateOf');
+  });
+});
+
+describe('validateImage content check', () => {
+  test('a data URL that merely claims to be a JPEG is refused', () => {
+    expect(validateImage('data:image/jpeg;base64,PGh0bWw+').ok).toBe(false);
+  });
+
+  test('a real JPEG signature is accepted', () => {
+    expect(validateImage('data:image/jpeg;base64,/9j/4AAQSkZJRg==').ok).toBe(true);
   });
 });
 

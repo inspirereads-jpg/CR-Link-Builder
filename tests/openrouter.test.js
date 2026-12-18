@@ -283,3 +283,31 @@ describe('checkKey', () => {
     expect((await checkKey(KEY, async () => { throw new Error('offline'); })).ok).toBe(false);
   });
 });
+
+describe('liveChain', () => {
+  const { liveChain } = require('../lib/openrouter');
+
+  test('drops models that are no longer free and keeps the order of the rest', () => {
+    expect(liveChain(['a/x:free', 'b/y:free', 'c/z:free'], ['c/z:free', 'a/x:free'], 2)).toEqual([
+      'a/x:free',
+      'c/z:free',
+    ]);
+  });
+
+  test('tops up from the live list so there is always something to try', () => {
+    expect(liveChain(['gone/old:free'], ['new/one:free', 'new/two:free'], 6)).toEqual([
+      'new/one:free',
+      'new/two:free',
+    ]);
+  });
+
+  test('never adds a model that is not tagged free', () => {
+    expect(liveChain(['a/x:free'], ['a/x:free', 'paid/model', 'x/guard:free'], 6)).toEqual(['a/x:free']);
+  });
+
+  test('an unreachable live list leaves the chain alone', () => {
+    const chain = ['a/x:free', 'b/y:free'];
+    expect(liveChain(chain, [])).toBe(chain);
+    expect(liveChain(chain, undefined)).toBe(chain);
+  });
+});

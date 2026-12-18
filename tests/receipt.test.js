@@ -158,6 +158,88 @@ describe('parseReceipt on a two-column digital invoice (real failure)', () => {
   });
 });
 
+// Apple's on-device reader (Live Text, used by the iPhone Shortcut) returns one
+// line per text block, in reading order, with the rupee sign intact. A
+// two-column page therefore arrives with every label on one line and its value
+// on the next — the opposite shape from the in-page reader, which glues
+// columns together. Samples are invented but follow that shape.
+const APPLE_INVOICE = [
+  'INVOICE',
+  'ACME STUDIO',
+  'Invoice no.',
+  'INV-0042',
+  'Issued',
+  '19 Sept 2026',
+  'Due',
+  '4 Oct 2026',
+  'Period',
+  '1 Sept 2026 – 30 Sept 2026',
+  'FROM',
+  'BILL TO',
+  'CLIENT',
+  'DESCRIPTION',
+  'QTY',
+  'RATE',
+  'AMOUNT',
+  'Design work',
+  '2 hrs',
+  '₹500.00',
+  '₹1,000.00',
+  'Subtotal',
+  '₹1,000.00',
+  'Total',
+  '₹1,000.00',
+].join('\n');
+
+const APPLE_BILL = [
+  'BESCOM',
+  'Electricity Bill',
+  'Bill No',
+  '88231190',
+  'Bill Date',
+  '05/09/2026',
+  'Due Date',
+  '20/09/2026',
+  'Amount Payable',
+  '₹ 1,845.50',
+].join('\n');
+
+describe('parseReceipt on Apple Live Text style input (label and value on separate lines)', () => {
+  test('digital invoice: every field, with the rupee sign trusted', () => {
+    const r = parseReceipt(APPLE_INVOICE);
+    expect(r).toMatchObject({
+      vendor: 'ACME STUDIO',
+      invoiceNo: 'INV-0042',
+      docDate: '2026-09-19',
+      dueDate: '2026-10-04',
+      amount: 1000,
+      currency: 'INR',
+      docType: 'invoice',
+    });
+    expect(r.sources.currency).toBe('label');
+  });
+
+  test('utility bill: bill number, both dates and the payable amount', () => {
+    const r = parseReceipt(APPLE_BILL);
+    expect(r).toMatchObject({
+      vendor: 'BESCOM',
+      invoiceNo: '88231190',
+      docDate: '2026-09-05',
+      dueDate: '2026-09-20',
+      amount: 1845.5,
+      currency: 'INR',
+    });
+  });
+
+  test('a label whose value is on the next line is not read as the value itself', () => {
+    expect(parseReceipt(APPLE_INVOICE).invoiceNo).not.toMatch(/^(no|number)$/i);
+  });
+
+  test('the billing period is not mistaken for the invoice date', () => {
+    expect(parseReceipt(APPLE_INVOICE).docDate).not.toBe('2026-09-01');
+  });
+});
+
 describe('currency detection', () => {
   test('an explicit USD marker is trusted', () => {
     const r = parseReceipt('Acme\nTotal Due USD 1,200.00');
